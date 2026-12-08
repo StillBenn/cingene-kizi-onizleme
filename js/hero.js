@@ -29,23 +29,26 @@
   var canvas = document.querySelector("[data-hero-canvas]");
   if (!canvas) return;
   var gl = canvas.getContext("webgl2", { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: "high-performance" });
-  if (!gl) { document.documentElement.classList.add("no-webgl"); return; }
+  function noGL() { document.documentElement.classList.add("no-webgl"); document.dispatchEvent(new CustomEvent("hero:progress", { detail: 1 })); }
+  if (!gl) { noGL(); return; }
 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SRC = canvas.getAttribute("data-src") || "img/hero/";
   var SCENE_ASPECT = 16 / 9;
 
   var CFG = {
-    falloff: 0.15,          /* stamp radius, in screen heights */
-    alpha: 0.62,
+    falloff: 0.1,           /* stamp radius, in screen heights */
+    alpha: 0.7,
     dissipation: 0.953,     /* share kept per 60 fps frame */
     mouseEase: 0.4,
     ghostStrength: 1.6,
     flat: 0.54504,          /* light of the flat wall */
     textureStrength: 1.0,
     gradientStrength: 0.17,
-    brightFactor: 0.56,     /* a paler wall than the reference: the page opens almost white */
-    brightOffset: 0.555
+    brightFactor: 0.72,     /* deeper relief light than the reference, on a paler wall */
+    brightOffset: 0.46,
+    relief: 1.7,            /* exaggerates the relief's own light and shadow */
+    fog: 0.5               /* layered mist over the wall at rest; the pointer parts it */
   };
 
   /* ---------- shaders ---------- */
@@ -78,8 +81,8 @@
     "#version 300 es",
     "precision highp float;",
     "in vec2 vUv;out vec4 o;",
-    "uniform sampler2D tL0,tL1,tL2,tL3,tL4,tL5,tM,tFlow,tPlaster;",
-    "uniform float uVeil,uScroll,uViewAspect,uFlat,uTex,uGrad,uBF,uBO;",
+    "uniform sampler2D tL0,tL1,tL2,tL3,tL4,tL5,tM,tFlow,tPlaster,tNoise;",
+    "uniform float uVeil,uFog,uRelief,uTime,uScroll,uViewAspect,uFlat,uTex,uGrad,uBF,uBO;",
     "uniform vec3 uTint,uBrand;",
     "void main(){",
     /* cover-fit the 16:9 scene into the viewport */
@@ -91,14 +94,16 @@
     "  uv.y+=uScroll*.16;",
     "  vec4 f=texture(tFlow,vUv)*2.;",
     "  float e=mix(f.b,f.a,.5);",
+    /* a low raking light is always on, so the reliefs read through the mist even at rest; the pointer adds the rest */
+    "  float eb=max(e,.3);",
     "  vec2 mk=texture(tM,uv).rg;float M=mk.x,K=mk.y;",
     /* six light levels, each relative to the flat wall */
     "  float l0=max(texture(tL0,uv).r,.03);",
     "  float r=1.;",
-    "  r=mix(r,texture(tL1,uv).r/l0,smoothstep(0.,.2,e));r=mix(r,texture(tL2,uv).r/l0,smoothstep(.2,.4,e));",
-    "  r=mix(r,texture(tL3,uv).r/l0,smoothstep(.4,.6,e));r=mix(r,texture(tL4,uv).r/l0,smoothstep(.6,.8,e));",
-    "  r=mix(r,texture(tL5,uv).r/l0,smoothstep(.8,1.,e));",
-    "  r=clamp(r,0.,1.75);",
+    "  r=mix(r,texture(tL1,uv).r/l0,smoothstep(0.,.2,eb));r=mix(r,texture(tL2,uv).r/l0,smoothstep(.2,.4,eb));",
+    "  r=mix(r,texture(tL3,uv).r/l0,smoothstep(.4,.6,eb));r=mix(r,texture(tL4,uv).r/l0,smoothstep(.6,.8,eb));",
+    "  r=mix(r,texture(tL5,uv).r/l0,smoothstep(.8,1.,eb));",
+    "  r=clamp(1.+(r-1.)*uRelief,0.,2.1);",
     "  float lv=uFlat*r;",
     /* plaster texture: fixed to the wall, so it scrolls with the relief */
     "  float pl=texture(tPlaster,uv*vec2(sa,1.)*.62).r;",
@@ -109,7 +114,17 @@
     "  vec3 col=vec3(c)*uTint;",
     /* the brand keeps its own ink: brown glaze, still modelled by the relief light */
     "  vec3 ink=uBrand*clamp(r,.35,1.6)*1.18;",
-    "  col=mix(col,ink,K*.94*smoothstep(0.,.35,e));",
+    "  col=mix(col,ink,K*.94*smoothstep(0.,.35,eb));",
+    /* mist: three layers of noise drifting at their own speeds, pushed by the pointer's wake */
+    "  vec2 q=vUv*vec2(va,1.)+f.rg*.015;",
+    "  float m1=texture(tNoise,q*.55+vec2(uTime*.010,uTime*.004)).g;",
+    "  float m2=texture(tNoise,q*1.35+vec2(-uTime*.016,uTime*.009)+m1*.35).g;",
+    "  float m3=texture(tNoise,q*3.4+vec2(uTime*.024,-uTime*.012)+m2*.25).g;",
+    "  float dens=smoothstep(.18,.86,m1*.55+m2*.32+m3*.13);",
+    "  vec3 mist=mix(vec3(.905,.9,.892),vec3(.972,.969,.962),smoothstep(.25,.9,m2*.6+m3*.4));",
+    "  float clear=smoothstep(.02,.5,e);",
+    "  float fog=uFog*(.45+.55*dens)*(1.-clear);",
+    "  col=mix(col,mist,fog);",
     "  col=mix(col,vec3(.957,.953,.945),uVeil);",
     "  o=vec4(col,1.);}"
   ].join("\n");
@@ -131,7 +146,7 @@
 
   var pFlow, pComp;
   try { pFlow = prog(FLOW); pComp = prog(COMP); }
-  catch (err) { console.error(err); document.documentElement.classList.add("no-webgl"); return; }
+  catch (err) { console.error(err); noGL(); return; }
 
   var quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -182,6 +197,8 @@
   var FLOW_N = 256, fA = rt(FLOW_N), fB = rt(FLOW_N);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
+  /* the page's loading screen lifts first; the wall's own white veil then thins */
+  document.addEventListener("site:enter", function () { introStart = performance.now(); });
   var T = {}, NAMES = ["l0", "l1", "l2", "l3", "l4", "l5", "m", "plaster"], loaded = 0, introStart = 0;
   function load(key, file) {
     var img = new Image(); img.decoding = "async";
@@ -193,7 +210,8 @@
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.generateMipmap(gl.TEXTURE_2D); params(key === "plaster", true);
       T[key] = t; loaded++;
-      if (loaded === NAMES.length) { document.documentElement.classList.add("hero-ready"); introStart = performance.now(); }
+      document.dispatchEvent(new CustomEvent("hero:progress", { detail: loaded / NAMES.length }));
+      if (loaded === NAMES.length) { document.documentElement.classList.add("hero-ready"); if (!document.querySelector("[data-loader]")) introStart = performance.now(); }
     };
     img.src = SRC + file;
   }
@@ -288,8 +306,8 @@
       vel.x = (mouse.x - last.x) * delta; vel.y = (mouse.y - last.y) * delta;
       last.x = mouse.x; last.y = mouse.y;
     }
-    /* the wall stays clean for the first seconds: the ghost starts after the visitor has had the wall to themselves */
-    if (!reduced && introStart && now - introStart > 6500) ghostAt(now);
+    /* once the veil has lifted, the ghost hand starts showing the wall (touch screens have no pointer to do it) */
+    if (!reduced && introStart && now - introStart > 2600) ghostAt(now);
 
     /* white veil holds for a moment, then thins into the wall over ~1.8 s */
     var intro = introStart ? Math.max(0, Math.min(1, (now - introStart - 700) / 1800)) : 0;
@@ -311,9 +329,9 @@
     /* composite */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     gl.useProgram(pComp.p); u = pComp.u;
-    var units = [["tL0", T.l0], ["tL1", T.l1], ["tL2", T.l2], ["tL3", T.l3], ["tL4", T.l4], ["tL5", T.l5], ["tM", T.m], ["tFlow", fA.t], ["tPlaster", T.plaster]];
+    var units = [["tL0", T.l0], ["tL1", T.l1], ["tL2", T.l2], ["tL3", T.l3], ["tL4", T.l4], ["tL5", T.l5], ["tM", T.m], ["tFlow", fA.t], ["tPlaster", T.plaster], ["tNoise", tNoise]];
     for (var i = 0; i < units.length; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, units[i][1]); gl.uniform1i(u[units[i][0]], i); }
-    gl.uniform1f(u.uVeil, 1 - intro);
+    gl.uniform1f(u.uVeil, 1 - intro); gl.uniform1f(u.uFog, reduced ? 0.3 : CFG.fog); gl.uniform1f(u.uRelief, CFG.relief); gl.uniform1f(u.uTime, time);
     gl.uniform1f(u.uScroll, scroll); gl.uniform1f(u.uViewAspect, W / H);
     gl.uniform1f(u.uFlat, CFG.flat); gl.uniform1f(u.uTex, CFG.textureStrength); gl.uniform1f(u.uGrad, CFG.gradientStrength);
     gl.uniform1f(u.uBF, CFG.brightFactor); gl.uniform1f(u.uBO, CFG.brightOffset);

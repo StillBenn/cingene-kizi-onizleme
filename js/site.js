@@ -7,9 +7,36 @@
   var fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
   var home = document.body.classList.contains("is-home");
 
-  /* ---------- hero hint wording on touch screens ---------- */
-  var hint = document.querySelector("[data-hint]");
-  if (hint && !fine) hint.textContent = hint.getAttribute("data-touch");
+  /* ---------- loading screen (home) ----------
+     The counter follows the real work — hero textures (hero:progress) and the
+     web fonts — never faster than a short floor, so the opening reads as a
+     moment, not a flash. Then the page is let in and the hero starts its intro. */
+  var loader = document.querySelector("[data-loader]");
+  if (loader) {
+    var count = loader.querySelector("[data-loader-count]");
+    var got = { hero: document.querySelector("[data-hero-canvas]") ? 0 : 1, fonts: 0 };
+    var shown = 0, t0 = performance.now(), MIN = reduced ? 300 : 1700, done = false;
+    document.addEventListener("hero:progress", function (e) { got.hero = Math.max(got.hero, +e.detail || 0); });
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { got.fonts = 1; });
+    root.classList.add("is-loading");
+    var enter = function () {
+      if (done) return; done = true;
+      root.classList.remove("is-loading"); root.classList.add("is-loaded");
+      document.dispatchEvent(new CustomEvent("site:enter"));
+      setTimeout(function () { loader.remove(); }, 1400);
+    };
+    (function tick(now) {
+      if (done) return;
+      var real = got.hero * .8 + got.fonts * .2;
+      var time = Math.min(1, (now - t0) / MIN);
+      var target = Math.min(real, time) * 100;
+      shown += (target - shown) * .12;
+      if (target >= 100 && shown > 99.5) shown = 100;
+      if (count) count.textContent = Math.floor(shown);
+      if (shown >= 100) setTimeout(enter, 260); else requestAnimationFrame(tick);
+    })(t0);
+    setTimeout(enter, 9000);          /* never hold the page hostage to a slow network */
+  }
 
   /* ---------- soft scrolling ----------
      The wheel sets a target; the page glides to it (exponential ease, frame-rate
@@ -39,6 +66,12 @@
     }, { passive: false });
     addEventListener("scroll", function () { if (!glide.on) glide.y = glide.to = scrollY; }, { passive: true });
   }
+  /* "back to top" from the ending */
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest("[data-top]")) return;
+    e.preventDefault();
+    if (reduced) scrollTo(0, 0); else glideTo(0);
+  });
   /* same-page anchors glide too */
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href*='#']");
@@ -131,23 +164,16 @@
       io.unobserve(el);
     });
   }, { rootMargin: "0px 0px -14% 0px", threshold: 0.01 });
-  document.querySelectorAll("[data-ink],[data-reveal],[data-ch]").forEach(function (el) { io.observe(el); });
+  document.querySelectorAll("[data-ink],[data-reveal]").forEach(function (el) { io.observe(el); });
 
   /* stagger siblings that reveal together (seals, figures, contact cells) */
-  document.querySelectorAll(".seals,.figures,.contact__grid").forEach(function (g) {
+  document.querySelectorAll(".seals,.figures,.ct__grid").forEach(function (g) {
     Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--rd", (i * 0.09) + "s"); });
   });
 
-  /* ---------- scroll-driven state: header, dark ending, still-life depth ---------- */
+  /* ---------- scroll-driven state: header, dark ending ---------- */
   var hero = document.querySelector(".hero");
-  var darkStart = document.querySelector("#contact");
-  var chapters = [], live = new Set();
-  document.querySelectorAll("[data-ch]").forEach(function (c) { chapters.push(c); });
-  var cio = new IntersectionObserver(function (en) {
-    en.forEach(function (e) { if (e.isIntersecting) live.add(e.target); else live.delete(e.target); });
-    requestTick();
-  }, { rootMargin: "20% 0px" });
-  chapters.forEach(function (c) { cio.observe(c); });
+  var darkStart = document.querySelector("[data-bloom]");
 
   var ticking = false;
   function requestTick() { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
@@ -158,11 +184,7 @@
     root.classList.toggle("hd-show", !home || past);
     root.classList.toggle("hd-solid", past);
     if (darkStart) root.classList.toggle("is-dark", darkStart.getBoundingClientRect().top < vh * 0.55);
-    if (!reduced) live.forEach(function (c) {
-      var r = c.getBoundingClientRect();
-      var sp = Math.max(-1, Math.min(1, (r.top + r.height / 2 - vh / 2) / vh));
-      c.style.setProperty("--sp", sp.toFixed(4));
-    });
+    if (darkStart) root.classList.toggle("is-end", darkStart.getBoundingClientRect().top < vh * 0.3);
   }
   addEventListener("scroll", requestTick, { passive: true });
   addEventListener("resize", requestTick);
@@ -185,23 +207,61 @@
     document.querySelectorAll("[data-count]").forEach(function (el) { el.textContent = "0"; nio.observe(el); });
   }
 
-  /* ---------- still lifes: the pack turns toward the pointer, the ingredient drifts against it ---------- */
+  /* ---------- product page: the pack turns with the pointer, anywhere on the page ----------
+     The pointer is measured against the pack's own centre over half the viewport,
+     so the pack follows the hand across the whole page, not just over itself. */
   if (fine && !reduced) {
     document.querySelectorAll("[data-stage]").forEach(function (st) {
-      var raf = 0, px = 0, py = 0, cx = 0, cy = 0;
-      function paint() {
-        cx += (px - cx) * 0.08; cy += (py - cy) * 0.08;
+      var raf = 0, px = 0, py = 0, cx = 0, cy = 0, lt = 0;
+      function paint(now) {
+        var dt = lt ? Math.min(3, (now - lt) / 16.67) : 1; lt = now;
+        var k = 1 - Math.pow(1 - 0.1, dt);
+        cx += (px - cx) * k; cy += (py - cy) * k;
         st.style.setProperty("--px", cx.toFixed(4)); st.style.setProperty("--py", cy.toFixed(4));
-        raf = Math.abs(px - cx) + Math.abs(py - cy) > 0.002 ? requestAnimationFrame(paint) : 0;
+        if (Math.abs(px - cx) + Math.abs(py - cy) > 0.002) raf = requestAnimationFrame(paint); else { raf = 0; lt = 0; }
       }
-      st.addEventListener("pointermove", function (e) {
+      addEventListener("pointermove", function (e) {
         var r = st.getBoundingClientRect();
-        px = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-        py = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+        if (r.bottom < 0 || r.top > innerHeight) return;
+        px = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (innerWidth * 0.42)));
+        py = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (innerHeight * 0.5)));
         if (!raf) raf = requestAnimationFrame(paint);
-      });
-      st.addEventListener("pointerleave", function () { px = py = 0; if (!raf) raf = requestAnimationFrame(paint); });
+      }, { passive: true });
+      document.addEventListener("pointerleave", function () { px = py = 0; if (!raf) raf = requestAnimationFrame(paint); });
     });
+  }
+
+  /* ---------- product page: varieties as tabs (pack, name and label facts switch together) ---------- */
+  var tabs = document.querySelectorAll("[data-tab]");
+  function showVariant(i, focus) {
+    tabs.forEach(function (b) {
+      var on = b.getAttribute("data-tab") === String(i);
+      b.classList.toggle("is-on", on); b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    document.querySelectorAll("[data-pack]").forEach(function (p) { p.classList.toggle("is-on", p.getAttribute("data-pack") === String(i)); });
+    document.querySelectorAll(".pd__panel").forEach(function (p) {
+      var on = p.id === "v-" + i; p.hidden = !on; p.classList.toggle("is-on", on);
+    });
+    if (history.replaceState) history.replaceState(null, "", i ? "#v" + (i + 1) : location.pathname);
+  }
+  if (tabs.length) {
+    tabs.forEach(function (b, n) { b.tabIndex = n ? -1 : 0; });
+    tabs[0].parentNode.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tab]"); if (b) showVariant(+b.getAttribute("data-tab"));
+    });
+    tabs[0].parentNode.addEventListener("keydown", function (e) {
+      var cur = +document.activeElement.getAttribute("data-tab"), n = tabs.length;
+      if (isNaN(cur)) return;
+      var to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (cur + 1) % n
+        : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (cur - 1 + n) % n
+        : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+      if (to < 0) return;
+      e.preventDefault(); showVariant(to, true);
+    });
+    var m = /^#v(\d+)$/.exec(location.hash);
+    if (m && +m[1] >= 1 && +m[1] <= tabs.length) showVariant(+m[1] - 1);
   }
 
   /* ---------- mobile menu ---------- */

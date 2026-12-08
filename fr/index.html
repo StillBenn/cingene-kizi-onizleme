@@ -22,19 +22,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Manrope:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../css/site.css?v=202612081559">
+<link rel="stylesheet" href="../css/site.css?v=202612081711">
 </head>
 <body class="is-home">
 <a class="skip" href="#main">Aller au contenu</a>
+<div class="loader" data-loader aria-hidden="true">
+  <span class="loader__mark mark"></span>
+  <p class="loader__line"><span>From</span> <span>The</span> <span>Hand</span> <span>Of</span> <span>Belkıs</span></p>
+  <p class="loader__count" data-loader-count>0</p>
+</div>
 
 <header class="hd" data-hd>
   <a class="hd__brand" href="../fr/" aria-label="Gypsy Girl">
     <span class="mark" aria-hidden="true"></span>
   </a>
   <nav class="hd__nav" aria-label="Main" data-nav>
-    <a href="../fr/#about">À propos</a>
+    <a href="../fr/about/">À propos</a>
     <a href="../fr/products/">Nos produits</a>
-    <a href="#contact">Contact</a>
+    <a href="../fr/contact/">Contact</a>
     <span class="hd__langs" role="group" aria-label="Langue"><a href="../" hreflang="en" lang="en">EN</a><a href="../fr/" hreflang="fr" lang="fr" aria-current="true">FR</a><a href="../es/" hreflang="es" lang="es">ES</a><a href="../tr/" hreflang="tr" lang="tr">TR</a></span>
   </nav>
   <button class="hd__menu" type="button" aria-expanded="false" aria-controls="menu" data-menu>
@@ -44,9 +49,9 @@
 
 <div class="menu" id="menu" hidden data-menu-panel>
   <nav aria-label="Main">
-    <a href="../fr/#about">À propos</a>
+    <a href="../fr/about/">À propos</a>
     <a href="../fr/products/">Nos produits</a>
-    <a href="#contact">Contact</a>
+    <a href="../fr/contact/">Contact</a>
   </nav>
   <span class="menu__langs" role="group" aria-label="Langue"><a href="../" hreflang="en" lang="en">EN</a><a href="../fr/" hreflang="fr" lang="fr" aria-current="true">FR</a><a href="../es/" hreflang="es" lang="es">ES</a><a href="../tr/" hreflang="tr" lang="tr">TR</a></span>
 </div>
@@ -56,10 +61,6 @@
   <section class="hero" aria-label="Gypsy Girl">
     <h1 class="sr">Gypsy Girl — Premium Quality. From The Hand Of Belkıs.</h1>
     <canvas class="hero__canvas" data-hero-canvas data-src="../img/hero/" aria-hidden="true"></canvas>
-    <div class="hero__foot">
-      <p class="hero__line">Délices anatoliens premium · Gaziantep, Turquie</p>
-      <p class="hero__hint" data-hint data-touch="Touchez le mur. La brume se dissipe.">Parcourez le mur. La brume se dissipe.</p>
-    </div>
     <a class="hero__scroll" href="#intro" aria-label="Défiler"><i aria-hidden="true"></i></a>
   </section>
 
@@ -81,101 +82,81 @@
     </div>
     <div class="wrap">
       <ul class="teaser__row">
-        <li class="tz" style="--tone:var(--t-turkish-delight);--rd:0.00s" data-reveal><a href="../fr/products/#turkish-delight"><span class="tz__img"><img src="../img/seri/turkish-delight-paket.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Loukoum &amp; Cube Mallow</span><span class="tz__series">Turkish Delight</span></a></li>
-        <li class="tz" style="--tone:var(--t-ball-mallow);--rd:0.12s" data-reveal><a href="../fr/products/#ball-mallow"><span class="tz__img"><img src="../img/seri/ball-mallow-paket.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Sphères de guimauve fourrées</span><span class="tz__series">Ball Mallow</span></a></li>
-        <li class="tz" style="--tone:var(--t-coffee-ottoman);--rd:0.24s" data-reveal><a href="../fr/products/#coffee-ottoman"><span class="tz__img"><img src="../img/seri/coffee-ottoman-paket.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Ottoman &amp; Menengiç</span><span class="tz__series">Anatolian Coffee</span></a></li>
-        <li class="tz" style="--tone:var(--t-pistachio-paste);--rd:0.36s" data-reveal><a href="../fr/products/#pistachio-paste"><span class="tz__img"><img src="../img/seri/pistachio-paste-paket.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Pâte de pistache d&#x27;Antep</span><span class="tz__series">Pistachio Paste</span></a></li>
+        <li class="tz" style="--tone:var(--t-turkish-delight);--rd:0.00s" data-reveal><a href="../fr/products/turkish-delight/"><span class="tz__img"><img class="tz__pack" src="../img/paket/turkish-delight-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Loukoum &amp; Cube Mallow</span><span class="tz__series">Turkish Delight</span></a></li>
+        <li class="tz" style="--tone:var(--t-ball-mallow);--rd:0.12s" data-reveal><a href="../fr/products/ball-mallow/"><span class="tz__img"><img class="tz__pack" src="../img/paket/ball-mallow-3.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Sphères de guimauve fourrées</span><span class="tz__series">Ball Mallow</span></a></li>
+        <li class="tz" style="--tone:var(--t-coffee-ottoman);--rd:0.24s" data-reveal><a href="../fr/products/coffee-ottoman/"><span class="tz__img"><img class="tz__pack" src="../img/paket/coffee-ottoman-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Ottoman &amp; Menengiç</span><span class="tz__series">Anatolian Coffee</span></a></li>
+        <li class="tz" style="--tone:var(--t-pistachio-paste);--rd:0.36s" data-reveal><a href="../fr/products/pistachio-paste/"><span class="tz__img"><img class="tz__pack" src="../img/paket/pistachio-paste-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Pâte de pistache d&#x27;Antep</span><span class="tz__series">Pistachio Paste</span></a></li>
       </ul>
       <a class="btn btn--line" href="../fr/products/" data-reveal>Voir tous les produits<i aria-hidden="true"></i></a>
     </div>
   </section>
 
-  <section class="about" id="about" aria-labelledby="about-t">
-    <div class="wrap about__grid">
-      <figure class="about__mosaic" data-reveal>
-        <img src="../img/hikaye/zeugma.jpg" width="1819" height="1010" loading="lazy" decoding="async" alt="">
-        <figcaption>Zeugma · II. AD</figcaption>
-      </figure>
-      <div class="about__text">
-        <p class="eyebrow" data-reveal>À propos</p>
-        <h2 class="display" id="about-t" data-ink>Que signifie Gypsy Girl ?</h2>
-        <p data-reveal>La Gypsy Girl est l&#x27;une des plus célèbres mosaïques parvenues jusqu&#x27;à nous depuis la cité antique de Zeugma. Datée de l&#x27;époque romaine, au IIe siècle de notre ère, elle représente une jeune fille dont l&#x27;identité n&#x27;a jamais été connue, et retient le regard par des yeux profonds, inoubliables.</p>
-        <p data-reveal>Petit fragment d&#x27;une grande mosaïque de sol, la Gypsy Girl a traversé les pertes et des siècles de dégâts pour devenir un symbole de Gaziantep et de l&#x27;Anatolie. On l&#x27;appelle la Joconde d&#x27;Anatolie : l&#x27;histoire, l&#x27;art et le mystère réunis dans un seul visage. Nous portons son nom.</p>
+  <section class="taste" aria-labelledby="taste-t">
+    <div class="wrap taste__grid">
+      <div class="taste__head">
+        <p class="eyebrow" data-reveal>Chocolat premium</p>
+        <h2 class="display" id="taste-t" data-ink>Le chocolat, avec la patience qu&#x27;il mérite.</h2>
       </div>
-    </div>
-    <div class="wrap vm">
-      <article class="vm__col" data-reveal>
-        <h3>Notre vision</h3>
-        <p>Faire de Gypsy Girl une marque alimentaire premium fiable, innovante et inspirante, née en Anatolie et reconnue sur les marchés internationaux.</p>
-        <p>En unissant la force de la tradition au design moderne, nous voulons devenir une marque choisie dans le monde entier et créatrice de valeur durable.</p>
-      </article>
-      <article class="vm__col" data-reveal>
-        <h3>Notre mission</h3>
-        <p>Unir le riche héritage culinaire de l&#x27;Anatolie à des standards de qualité élevés et à des méthodes de production modernes, et offrir des saveurs fiables, authentiques et premium aux quatre coins du monde.</p>
-        <p>Nous plaçons la qualité, la constance et la satisfaction client au premier plan de chaque produit, et construisons une valeur durable à long terme avec nos partenaires.</p>
-      </article>
+      <div class="taste__body">
+        <p class="taste__lede" data-reveal>Un grand chocolat est affaire de patience : le craquant à la cassure, le brillant de sa surface, l&#x27;instant où il fond sur la langue.</p>
+        <p data-reveal>Le nôtre rencontre la pistache d&#x27;Antep, l&#x27;or vert de Gaziantep, dans la guimauve, le kadayıf et le cornet croustillant : des textures qui se répondent à chaque bouchée.</p>
+        <p data-reveal>Une recette de la main de Belkıs, faite avec la précision d&#x27;aujourd&#x27;hui. Doux sans jamais être lourd ; riche sans jamais être bruyant.</p>
+        <a class="btn btn--line" href="../fr/about/" data-reveal>Notre histoire<i aria-hidden="true"></i></a>
+      </div>
     </div>
   </section>
 
   <section class="proof" aria-labelledby="quality-t">
-    <div class="wrap proof__grid">
-      <div class="quality">
-        <p class="eyebrow" data-reveal>Qualité</p>
-        <h2 class="display display--m" id="quality-t" data-ink>Certifiés à chaque étape.</h2>
-        <p class="lead" data-reveal>Notre production s&#x27;appuie sur des systèmes de management internationaux pour la qualité, la sécurité alimentaire, l&#x27;environnement, la santé au travail et la satisfaction client.</p>
-        <ul class="seals">
-          <li class="seal" data-reveal><b>ISO 9001</b><span>Management de la qualité</span></li>
-          <li class="seal" data-reveal><b>ISO 14001</b><span>Management environnemental</span></li>
-          <li class="seal" data-reveal><b>ISO 22000</b><span>Management de la sécurité alimentaire</span></li>
-          <li class="seal" data-reveal><b>ISO 45001</b><span>Santé et sécurité au travail</span></li>
-          <li class="seal" data-reveal><b>ISO 10002</b><span>Satisfaction client</span></li>
-          <li class="seal" data-reveal><b>HACCP</b><span>Analyse des dangers et points critiques</span></li>
-          <li class="seal" data-reveal><b>Halal</b><span>Certifié halal</span></li>
-        </ul>
-      </div>
-      <div class="export" aria-labelledby="export-t">
-        <p class="eyebrow" data-reveal>Export</p>
-        <h2 class="display display--m" id="export-t" data-ink>Emballé pour le monde.</h2>
-        <p class="lead" data-reveal>Chaque sachet Gypsy Girl est étiqueté en cinq langues et conditionné selon un standard d&#x27;export fixe, du simple carton au conteneur complet.</p>
-        <dl class="figures">
-          <div data-reveal><dt>sachets par carton</dt><dd data-count="12">12</dd></div>
-          <div data-reveal><dt>cartons par palette</dt><dd data-count="168">168</dd></div>
-          <div data-reveal><dt>palettes par conteneur 40′ HC</dt><dd data-count="21">21</dd></div>
-        </dl>
-        <p class="export__langs" data-reveal><span>TR</span><span>EN</span><span>ES</span><span>FR</span><span>AR</span> Étiquettes en turc, anglais, espagnol, français et arabe</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="contact" id="contact" aria-labelledby="contact-t" data-dark>
     <div class="wrap">
-      <p class="eyebrow" data-reveal>Contact</p>
-      <h2 class="display display--script" id="contact-t" data-ink>Nous vous attendons à Gaziantep pour en découvrir plus.</h2>
-      <p class="lead" data-reveal>Pour toute demande de distribution, d&#x27;export ou de partenariat, écrivez-nous ou appelez-nous.</p>
-      <dl class="contact__grid">
-        <div data-reveal><dt>Adresse</dt><dd><address>Yıldıztat Kahve ve Baharat Sanayi Mah.<br>Sayacılar Sitesi 11. Blok No:31<br>Şehitkamil / Gaziantep, Türkiye</address></dd></div>
-        <div data-reveal><dt>Téléphone</dt><dd><a href="tel:+905318883070">+90 531 888 30 70</a></dd></div>
-        <div data-reveal><dt>E-mail</dt><dd><a href="mailto:info@gypsygirl.com.tr">info@gypsygirl.com.tr</a></dd></div>
-        <div data-reveal><dt>Instagram</dt><dd><a href="https://www.instagram.com/gypsygirl.tr/" rel="noopener" target="_blank">@gypsygirl.tr</a></dd></div>
-      </dl>
-      <a class="btn" href="mailto:info@gypsygirl.com.tr" data-reveal>Écrivez-nous<i aria-hidden="true"></i></a>
+      <div class="proof__head">
+        <div>
+          <p class="eyebrow" data-reveal>Qualité</p>
+          <h2 class="display display--m" id="quality-t" data-ink>Certifiés à chaque étape.</h2>
+        </div>
+        <p class="lead" data-reveal>Notre production s&#x27;appuie sur des systèmes de management internationaux pour la qualité, la sécurité alimentaire, l&#x27;environnement, la santé au travail et la satisfaction client.</p>
+      </div>
+      <ul class="seals">
+        <li class="seal" data-reveal><b>ISO 9001</b><span>Management de la qualité</span></li>
+        <li class="seal" data-reveal><b>ISO 14001</b><span>Management environnemental</span></li>
+        <li class="seal" data-reveal><b>ISO 22000</b><span>Management de la sécurité alimentaire</span></li>
+        <li class="seal" data-reveal><b>ISO 45001</b><span>Santé et sécurité au travail</span></li>
+        <li class="seal" data-reveal><b>ISO 10002</b><span>Satisfaction client</span></li>
+        <li class="seal" data-reveal><b>HACCP</b><span>Analyse des dangers et points critiques</span></li>
+        <li class="seal" data-reveal><b>Halal</b><span>Certifié halal</span></li>
+      </ul>
+      <div class="export" aria-labelledby="export-t">
+        <div class="export__head">
+          <p class="eyebrow" data-reveal>Export</p>
+          <h3 class="export__title" id="export-t" data-ink>Emballé pour le monde.</h3>
+          <p class="export__text" data-reveal>Chaque sachet Gypsy Girl est étiqueté en cinq langues et conditionné selon un standard d&#x27;export fixe, du simple carton au conteneur complet.</p>
+          <p class="export__langs" data-reveal><span>TR</span><span>EN</span><span>ES</span><span>FR</span><span>AR</span></p>
+        </div>
+        <dl class="figures">
+          <div data-reveal><dd data-count="12">12</dd><dt>sachets par carton</dt></div>
+          <div data-reveal><dd data-count="168">168</dd><dt>cartons par palette</dt></div>
+          <div data-reveal><dd data-count="21">21</dd><dt>palettes par conteneur 40′ HC</dt></div>
+        </dl>
+      </div>
     </div>
   </section>
-</main>
 
-<footer class="ft" data-dark>
-  <div class="wrap ft__in">
-    <span class="mark mark--slogan" role="img" aria-label="Gypsy Girl — From The Hand Of Belkıs"></span>
-    <div class="ft__meta">
-      <span class="ft__langs" role="group" aria-label="Langue"><a href="../" hreflang="en" lang="en">EN</a><a href="../fr/" hreflang="fr" lang="fr" aria-current="true">FR</a><a href="../es/" hreflang="es" lang="es">ES</a><a href="../tr/" hreflang="tr" lang="tr">TR</a></span>
-      <p>© <span data-year>2026</span> Gypsy Girl. Tous droits réservés.</p>
-      <p>Enregistrement de l&#x27;entreprise: TR-27-K-001765</p>
-    </div>
+<section class="bloom" data-bloom aria-label="Écrivez-nous">
+  <canvas class="bloom__canvas" data-bloom-canvas data-src="../img/cicek/" aria-hidden="true"></canvas>
+  <a class="bloom__top" href="#main" data-top>Haut de page</a>
+  <div class="bloom__mid">
+    <a class="bloom__mail" href="mailto:info@gypsygirl.com.tr">info@gypsygirl.com.tr</a>
+    <address class="bloom__addr">Gypsy Girl<br>Sayacılar Sitesi 11. Blok No:31<br>Şehitkamil, Gaziantep 27000</address>
   </div>
-</footer>
-
-<script src="../js/hero.js?v=202612081559" defer></script>
-<script src="../js/site.js?v=202612081559" defer></script>
-</body>
-</html>
+  <p class="bloom__copy">© <span data-year>2026</span> Gypsy Girl</p>
+  <ul class="bloom__social">
+    <li><a href="https://www.instagram.com/gypsygirl.tr/" rel="noopener" target="_blank">Instagram</a></li>
+    <li><a href="https://x.com/gypsygirltr" rel="noopener" target="_blank">X</a></li>
+    <li><a href="https://www.facebook.com/gypsygirl.tr" rel="noopener" target="_blank">Facebook</a></li>
+  </ul>
+</section>
+</main>
+<script src="../js/hero.js?v=202612081711" defer></script>
+<script src="../js/bloom.js?v=202612081711" defer></script>
+<script src="../js/site.js?v=202612081711" defer></script>
+</body></html>
 
