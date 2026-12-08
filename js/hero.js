@@ -48,7 +48,7 @@
     brightFactor: 0.72,     /* deeper relief light than the reference, on a paler wall */
     brightOffset: 0.46,
     relief: 1.7,            /* exaggerates the relief's own light and shadow */
-    fog: 0.5               /* layered mist over the wall at rest; the pointer parts it */
+    fog: 0.86               /* layered mist over the wall at rest; the pointer parts it */
   };
 
   /* ---------- shaders ---------- */
@@ -121,9 +121,9 @@
     "  float m2=texture(tNoise,q*1.35+vec2(-uTime*.016,uTime*.009)+m1*.35).g;",
     "  float m3=texture(tNoise,q*3.4+vec2(uTime*.024,-uTime*.012)+m2*.25).g;",
     "  float dens=smoothstep(.18,.86,m1*.55+m2*.32+m3*.13);",
-    "  vec3 mist=mix(vec3(.905,.9,.892),vec3(.972,.969,.962),smoothstep(.25,.9,m2*.6+m3*.4));",
+    "  vec3 mist=mix(vec3(.9,.895,.887),vec3(.976,.974,.968),smoothstep(.2,.85,m2*.6+m3*.4));",
     "  float clear=smoothstep(.02,.5,e);",
-    "  float fog=uFog*(.45+.55*dens)*(1.-clear);",
+    "  float fog=uFog*(.62+.38*dens)*(1.-clear);",
     "  col=mix(col,mist,fog);",
     "  col=mix(col,vec3(.957,.953,.945),uVeil);",
     "  o=vec4(col,1.);}"
