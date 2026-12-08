@@ -1,0 +1,292 @@
+{
+ "ball-mallow": [
+  {
+   "role": "golge",
+   "file": "ball-mallow-golge.webp",
+   "x": 175,
+   "y": 2900,
+   "w": 2098,
+   "h": 206
+  },
+  {
+   "role": "paket",
+   "file": "ball-mallow-paket.webp",
+   "x": -655,
+   "y": 1708,
+   "w": 3774,
+   "h": 1501
+  },
+  {
+   "role": "g1",
+   "file": "ball-mallow-g1.webp",
+   "x": 259,
+   "y": -389,
+   "w": 1963,
+   "h": 1706
+  }
+ ],
+ "turkish-sweets": [
+  {
+   "role": "golge",
+   "file": "turkish-sweets-golge.webp",
+   "x": 175,
+   "y": 2900,
+   "w": 2098,
+   "h": 206
+  },
+  {
+   "role": "paket",
+   "file": "turkish-sweets-paket.webp",
+   "x": 134,
+   "y": 1897,
+   "w": 2196,
+   "h": 1166
+  },
+  {
+   "role": "g1",
+   "file": "turkish-sweets-g1.webp",
+   "x": 1659,
+   "y": -69,
+   "w": 655,
+   "h": 1077
+  },
+  {
+   "role": "g2",
+   "file": "turkish-sweets-g2.webp",
+   "x": 902,
+   "y": -69,
+   "w": 653,
+   "h": 1072
+  },
+  {
+   "role": "g3",
+   "file": "turkish-sweets-g3.webp",
+   "x": 138,
+   "y": -69,
+   "w": 651,
+   "h": 1075
+  }
+ ],
+ "waffle-cones": [
+  {
+   "role": "golge",
+   "file": "waffle-cones-golge.webp",
+   "x": 175,
+   "y": 2900,
+   "w": 2098,
+   "h": 206
+  },
+  {
+   "role": "paket",
+   "file": "waffle-cones-paket.webp",
+   "x": 135,
+   "y": 1897,
+   "w": 2197,
+   "h": 1169
+  },
+  {
+   "role": "g1",
+   "file": "waffle-cones-g1.webp",
+   "x": 201,
+   "y": 140,
+   "w": 2075,
+   "h": 1039
+  }
+ ],
+ "turkish-delight": [
+  {
+   "role": "golge",
+   "file": "turkish-delight-golge.webp",
+   "x": 442,
+   "y": 2995,
+   "w": 1591,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "turkish-delight-paket.webp",
+   "x": 408,
+   "y": 1754,
+   "w": 1665,
+   "h": 1318
+  },
+  {
+   "role": "g1",
+   "file": "turkish-delight-g1.webp",
+   "x": 201,
+   "y": 223,
+   "w": 2133,
+   "h": 807
+  }
+ ],
+ "coffee-dibek": [
+  {
+   "role": "golge",
+   "file": "coffee-dibek-golge.webp",
+   "x": 442,
+   "y": 2995,
+   "w": 1591,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "coffee-dibek-paket.webp",
+   "x": 402,
+   "y": 1730,
+   "w": 1671,
+   "h": 1339
+  },
+  {
+   "role": "g2",
+   "file": "coffee-dibek-g2.webp",
+   "x": 1253,
+   "y": -158,
+   "w": 1208,
+   "h": 1201
+  },
+  {
+   "role": "g1",
+   "file": "coffee-dibek-g1.webp",
+   "x": 34,
+   "y": -297,
+   "w": 1166,
+   "h": 1381
+  }
+ ],
+ "coffee-ottoman": [
+  {
+   "role": "golge",
+   "file": "coffee-ottoman-golge.webp",
+   "x": 442,
+   "y": 2995,
+   "w": 1591,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "coffee-ottoman-paket.webp",
+   "x": 402,
+   "y": 1730,
+   "w": 1670,
+   "h": 1339
+  },
+  {
+   "role": "g1",
+   "file": "coffee-ottoman-g1.webp",
+   "x": 655,
+   "y": -216,
+   "w": 1252,
+   "h": 1294
+  }
+ ],
+ "coffee-turkish": [
+  {
+   "role": "golge",
+   "file": "coffee-turkish-golge.webp",
+   "x": 473,
+   "y": 2995,
+   "w": 1560,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "coffee-turkish-paket.webp",
+   "x": 469,
+   "y": 1730,
+   "w": 1603,
+   "h": 1340
+  },
+  {
+   "role": "g1",
+   "file": "coffee-turkish-g1.webp",
+   "x": 810,
+   "y": 83,
+   "w": 919,
+   "h": 988
+  }
+ ],
+ "salted-pistachio": [
+  {
+   "role": "golge",
+   "file": "salted-pistachio-golge.webp",
+   "x": 842,
+   "y": 3007,
+   "w": 802,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "salted-pistachio-paket.webp",
+   "x": 792,
+   "y": 1515,
+   "w": 896,
+   "h": 1555
+  },
+  {
+   "role": "g3",
+   "file": "salted-pistachio-g3.webp",
+   "x": 271,
+   "y": 1904,
+   "w": 1927,
+   "h": 1002
+  },
+  {
+   "role": "g2",
+   "file": "salted-pistachio-g2.webp",
+   "x": 996,
+   "y": 222,
+   "w": 549,
+   "h": 480
+  },
+  {
+   "role": "g1",
+   "file": "salted-pistachio-g1.webp",
+   "x": 462,
+   "y": -290,
+   "w": 1556,
+   "h": 933
+  }
+ ],
+ "pistachio-paste": [
+  {
+   "role": "golge",
+   "file": "pistachio-paste-golge.webp",
+   "x": 842,
+   "y": 3007,
+   "w": 802,
+   "h": 131
+  },
+  {
+   "role": "paket",
+   "file": "pistachio-paste-paket.webp",
+   "x": 789,
+   "y": 1515,
+   "w": 902,
+   "h": 1564
+  },
+  {
+   "role": "g3",
+   "file": "pistachio-paste-g3.webp",
+   "x": 337,
+   "y": 1760,
+   "w": 1733,
+   "h": 915
+  },
+  {
+   "role": "g2",
+   "file": "pistachio-paste-g2.webp",
+   "x": 535,
+   "y": 131,
+   "w": 1873,
+   "h": 690
+  },
+  {
+   "role": "g1",
+   "file": "pistachio-paste-g1.webp",
+   "x": 42,
+   "y": -742,
+   "w": 2418,
+   "h": 1530
+  }
+ ]
+}
