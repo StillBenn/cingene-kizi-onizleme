@@ -17,8 +17,9 @@
    A second, invisible pointer makes one to three trembling strokes, rests one
    to three seconds and starts again, so the wall breathes on its own.
 
-   The brand (medallion + slogan) always stands half raised and keeps its own
-   ink colour; the figures stay plaster.
+   The page opens white; the veil thins into a pale, even wall, and only
+   the relief's own light and shadow show where the pointer passes. Nothing is raised at rest; the brand keeps its own ink colour only
+   where the pointer uncovers it; the figures stay plaster.
 
    m.png: R = brand area, G = brand ink lines. plaster.jpg = wall texture.
    ========================================================================== */
@@ -35,16 +36,16 @@
   var SCENE_ASPECT = 16 / 9;
 
   var CFG = {
-    falloff: 0.38,          /* stamp radius, in screen heights */
-    alpha: 1.0,
+    falloff: 0.15,          /* stamp radius, in screen heights */
+    alpha: 0.62,
     dissipation: 0.953,     /* share kept per 60 fps frame */
     mouseEase: 0.4,
-    ghostStrength: 3.0,
+    ghostStrength: 1.6,
     flat: 0.54504,          /* light of the flat wall */
     textureStrength: 1.0,
     gradientStrength: 0.17,
-    brightFactor: 0.6,
-    brightOffset: 0.4
+    brightFactor: 0.56,     /* a paler wall than the reference: the page opens almost white */
+    brightOffset: 0.555
   };
 
   /* ---------- shaders ---------- */
@@ -78,7 +79,7 @@
     "precision highp float;",
     "in vec2 vUv;out vec4 o;",
     "uniform sampler2D tL0,tL1,tL2,tL3,tL4,tL5,tM,tFlow,tPlaster;",
-    "uniform float uIntro,uScroll,uViewAspect,uFlat,uTex,uGrad,uBF,uBO;",
+    "uniform float uVeil,uScroll,uViewAspect,uFlat,uTex,uGrad,uBF,uBO;",
     "uniform vec3 uTint,uBrand;",
     "void main(){",
     /* cover-fit the 16:9 scene into the viewport */
@@ -91,7 +92,6 @@
     "  vec4 f=texture(tFlow,vUv)*2.;",
     "  float e=mix(f.b,f.a,.5);",
     "  vec2 mk=texture(tM,uv).rg;float M=mk.x,K=mk.y;",
-    "  e=max(e,M*.62*uIntro);",
     /* six light levels, each relative to the flat wall */
     "  float l0=max(texture(tL0,uv).r,.03);",
     "  float r=1.;",
@@ -110,6 +110,7 @@
     /* the brand keeps its own ink: brown glaze, still modelled by the relief light */
     "  vec3 ink=uBrand*clamp(r,.35,1.6)*1.18;",
     "  col=mix(col,ink,K*.94*smoothstep(0.,.35,e));",
+    "  col=mix(col,vec3(.957,.953,.945),uVeil);",
     "  o=vec4(col,1.);}"
   ].join("\n");
 
@@ -287,10 +288,12 @@
       vel.x = (mouse.x - last.x) * delta; vel.y = (mouse.y - last.y) * delta;
       last.x = mouse.x; last.y = mouse.y;
     }
-    if (!reduced) ghostAt(now);
+    /* the wall stays clean for the first seconds: the ghost starts after the visitor has had the wall to themselves */
+    if (!reduced && introStart && now - introStart > 6500) ghostAt(now);
 
-    var intro = introStart ? Math.min(1, (now - introStart) / 2600) : 0;
-    intro = reduced ? 1 : 1 - Math.pow(1 - intro, 3);
+    /* white veil holds for a moment, then thins into the wall over ~1.8 s */
+    var intro = introStart ? Math.max(0, Math.min(1, (now - introStart - 700) / 1800)) : 0;
+    intro = reduced ? 1 : intro * intro * (3 - 2 * intro);
 
     /* flowmap pass */
     gl.bindFramebuffer(gl.FRAMEBUFFER, fB.fb); gl.viewport(0, 0, FLOW_N, FLOW_N);
@@ -310,7 +313,7 @@
     gl.useProgram(pComp.p); u = pComp.u;
     var units = [["tL0", T.l0], ["tL1", T.l1], ["tL2", T.l2], ["tL3", T.l3], ["tL4", T.l4], ["tL5", T.l5], ["tM", T.m], ["tFlow", fA.t], ["tPlaster", T.plaster]];
     for (var i = 0; i < units.length; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, units[i][1]); gl.uniform1i(u[units[i][0]], i); }
-    gl.uniform1f(u.uIntro, intro);
+    gl.uniform1f(u.uVeil, 1 - intro);
     gl.uniform1f(u.uScroll, scroll); gl.uniform1f(u.uViewAspect, W / H);
     gl.uniform1f(u.uFlat, CFG.flat); gl.uniform1f(u.uTex, CFG.textureStrength); gl.uniform1f(u.uGrad, CFG.gradientStrength);
     gl.uniform1f(u.uBF, CFG.brightFactor); gl.uniform1f(u.uBO, CFG.brightOffset);
