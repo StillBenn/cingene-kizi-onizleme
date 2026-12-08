@@ -37,7 +37,7 @@
   var SCENE_ASPECT = 16 / 9;
 
   var CFG = {
-    falloff: 0.1,           /* stamp radius, in screen heights */
+    falloff: 0.135,          /* stamp radius, in screen heights */
     alpha: 0.7,
     dissipation: 0.953,     /* share kept per 60 fps frame */
     mouseEase: 0.4,
@@ -123,7 +123,7 @@
     "  float dens=smoothstep(.18,.86,m1*.55+m2*.32+m3*.13);",
     "  vec3 mist=mix(vec3(.9,.895,.887),vec3(.976,.974,.968),smoothstep(.2,.85,m2*.6+m3*.4));",
     "  float clear=smoothstep(.04,.55,e);",
-    "  float fog=uFog*(.9+.1*dens)*(1.-clear);",
+    "  float fog=min(1.,uFog*(.975+.025*dens))*(1.-clear);",
     "  col=mix(col,mist,fog);",
     "  col=mix(col,vec3(.957,.953,.945),uVeil);",
     "  o=vec4(col,1.);}"

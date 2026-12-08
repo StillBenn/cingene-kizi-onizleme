@@ -167,9 +167,33 @@
   document.querySelectorAll("[data-ink],[data-reveal]").forEach(function (el) { io.observe(el); });
 
   /* stagger siblings that reveal together (seals, figures, contact cells) */
-  document.querySelectorAll(".seals,.figures,.ct__list").forEach(function (g) {
+  document.querySelectorAll(".seals,.figures,.ct__cols").forEach(function (g) {
     Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--rd", (i * 0.09) + "s"); });
   });
+
+  /* ---------- roll: links whose letters roll up as their twin rolls in ----------
+     Each character becomes a span; the twin is the span's own text-shadow one line below,
+     so screen readers keep the original text through aria-label. */
+  document.querySelectorAll(".hd__nav > a, .hd__langs a, .bloom__top, .bloom__mail, .bloom__social a, .pd__crumb a, [data-roll]").forEach(function (el) {
+    if (el.children.length || !el.textContent.trim()) return;
+    var text = el.textContent, link = el.closest("a");
+    if (link && !link.hasAttribute("aria-label")) link.setAttribute("aria-label", link.textContent.trim());
+    var roll = document.createElement("span"); roll.className = "roll"; roll.setAttribute("aria-hidden", "true");
+    Array.from(text).forEach(function (ch, i) {
+      var c = document.createElement("span"); c.textContent = ch; c.style.setProperty("--i", i); roll.appendChild(c);
+    });
+    el.textContent = ""; el.appendChild(roll);
+  });
+
+  /* contact: the mosaic drifts a little behind its arched window, with the pointer */
+  if (fine && !reduced) {
+    document.querySelectorAll("[data-arch] .ct__window").forEach(function (w) {
+      addEventListener("pointermove", function (e) {
+        w.style.setProperty("--ax", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+        w.style.setProperty("--ay", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+      }, { passive: true });
+    });
+  }
 
   /* ---------- scroll-driven state: header, dark ending ---------- */
   var hero = document.querySelector(".hero");
