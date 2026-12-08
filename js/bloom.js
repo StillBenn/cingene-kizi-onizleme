@@ -10,7 +10,7 @@
   var sec = document.querySelector("[data-bloom]");
   var cv = sec && sec.querySelector("[data-bloom-canvas]");
   if (!cv) return;
-  var gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: true, alpha: false });
+  var gl = cv.getContext("webgl", { premultipliedAlpha: true, antialias: true, alpha: true });
   if (!gl) { sec.classList.add("no-gl"); return; }
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -71,7 +71,9 @@
     "  float l=(.4+uGlow*.2)*uDim*uDim+1.05*lit*(.35+.65*uDim)+.14*exp(-d*d*.2);",
     /* the middle stays in shadow so the address reads; the hand can still light it */
     "  vec2 cd=(vPx-uCtr)/uCr; l*=mix(.6,1.,smoothstep(.2,1.,length(cd)))+lit*.3;",
-    "  float a=c.a*uRev;",
+    /* every picture fades out well before its frame, so no cut edge can ever show */
+    "  float ed=min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y));",
+    "  float a=c.a*uRev*smoothstep(0.,.16,ed);",
     "  gl_FragColor=vec4(col*l*a,a);",
     "}"].join("\n");
   function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
@@ -184,7 +186,7 @@
     var pvx = P.vx, pvy = P.vy;
     P.vx *= Math.pow(.55, dt); P.vy *= Math.pow(.55, dt);
 
-    gl.clearColor(20 / 255, 17 / 255, 15 / 255, 1);
+    gl.clearColor(0, 0, 0, 0);   /* transparent: the dusk veil behind is the dark */
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.uRes, W * dpr, H * dpr);
     gl.uniform2f(U.uL, L.x * dpr, L.y * dpr);

@@ -185,6 +185,13 @@
     root.classList.toggle("hd-solid", past);
     if (darkStart) root.classList.toggle("is-dark", darkStart.getBoundingClientRect().top < vh * 0.55);
     if (darkStart) root.classList.toggle("is-end", darkStart.getBoundingClientRect().top < vh * 0.3);
+    /* dusk: 0 while the garden is below the screen, 1 once it fills it — the whole screen fades
+       to the garden's dark together, the way the reference page sinks into its ending */
+    if (darkStart) {
+      var dk = Math.max(0, Math.min(1, (vh - darkStart.getBoundingClientRect().top) / (vh * 0.8)));
+      dk = dk * dk * (3 - 2 * dk);
+      root.style.setProperty("--dk", dk.toFixed(3));
+    }
   }
   addEventListener("scroll", requestTick, { passive: true });
   addEventListener("resize", requestTick);
