@@ -167,7 +167,7 @@
   document.querySelectorAll("[data-ink],[data-reveal]").forEach(function (el) { io.observe(el); });
 
   /* stagger siblings that reveal together (seals, figures, contact cells) */
-  document.querySelectorAll(".seals,.figures,.ct__grid").forEach(function (g) {
+  document.querySelectorAll(".seals,.figures,.ct__list").forEach(function (g) {
     Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--rd", (i * 0.09) + "s"); });
   });
 
@@ -248,8 +248,16 @@
       if (on && focus) b.focus();
     });
     document.querySelectorAll("[data-pack]").forEach(function (p) { p.classList.toggle("is-on", p.getAttribute("data-pack") === String(i)); });
+    /* the label facts cross-fade in one stacked cell, so the column never jumps */
     document.querySelectorAll(".pd__panel").forEach(function (p) {
-      var on = p.id === "v-" + i; p.hidden = !on; p.classList.toggle("is-on", on);
+      var on = p.id === "v-" + i;
+      p.classList.toggle("is-on", on);
+      if (on) { p.removeAttribute("aria-hidden"); p.inert = false; } else { p.setAttribute("aria-hidden", "true"); p.inert = true; }
+    });
+    /* the ingredients around the pack follow the variety */
+    document.querySelectorAll(".pd__fx").forEach(function (f) {
+      var v = f.getAttribute("data-v");
+      f.classList.toggle("is-on", v === "all" || v === String(i));
     });
     if (history.replaceState) history.replaceState(null, "", i ? "#v" + (i + 1) : location.pathname);
   }
