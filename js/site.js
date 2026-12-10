@@ -108,16 +108,22 @@
     return { id: id, el: f, fn: f.querySelector("feFuncA") };
   }
   function inkEase(t) { /* cubic-bezier(0,.016,.578,.972), close enough */ return 1 - Math.pow(1 - t, 2.4); }
+  function inkStop(el) {
+    if (!el._ink) return;
+    cancelAnimationFrame(el._ink.raf); el._ink.f.el.remove(); el.style.filter = ""; el._ink = null;
+  }
   function inkRun(el) {
+    inkStop(el);
     var f = inkFilter(), t0 = performance.now(), dur = Number(el.getAttribute("data-ink-dur")) || 2200;
     var lines = Number(el.getAttribute("data-lines")) || 1;
     dur += (lines - 1) * 380;
     el.style.filter = "url(#" + f.id + ")";
+    var run = el._ink = { f: f, raf: 0 };
     (function step(now) {
       var k = Math.min(1, (now - t0) / dur);
       f.fn.setAttribute("intercept", (-7 + 8.2 * inkEase(k)).toFixed(3));
-      if (k < 1) requestAnimationFrame(step);
-      else { el.style.filter = ""; f.el.remove(); }
+      if (k < 1) run.raf = requestAnimationFrame(step);
+      else if (el._ink === run) { el.style.filter = ""; f.el.remove(); el._ink = null; }
     })(t0);
   }
   var inks = document.querySelectorAll("[data-ink]");
@@ -154,17 +160,34 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(inkTimes); else inkTimes();
   }
 
-  /* ---------- reveal on entry ---------- */
+  /* ---------- reveal on entry, every time ----------
+     Like the reference, text is written afresh each time it comes into view: once a block has
+     left the screen entirely it is wiped at once (unseen, no fade), so coming back to it, up or
+     down, it writes itself again as if the page were opened for the first time. */
   var io = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
       var el = e.target;
+      if (el.classList.contains("is-in")) return;
       el.classList.add("is-in");
       if (el.hasAttribute("data-ink") && !reduced) inkRun(el);
-      io.unobserve(el);
     });
   }, { rootMargin: "0px 0px -14% 0px", threshold: 0.01 });
-  document.querySelectorAll("[data-ink],[data-reveal]").forEach(function (el) { io.observe(el); });
+  var away = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      var el = e.target;
+      if (e.isIntersecting || !el.classList.contains("is-in")) return;
+      inkStop(el);
+      el.classList.add("is-reset");
+      el.classList.remove("is-in");
+      void el.offsetWidth;            /* commit the wiped state before transitions return */
+      el.classList.remove("is-reset");
+    });
+  }, { threshold: 0 });
+  document.querySelectorAll("[data-ink],[data-reveal]").forEach(function (el) {
+    io.observe(el);
+    if (!reduced) away.observe(el);
+  });
 
   /* stagger siblings that reveal together (seals, figures, contact cells) */
   document.querySelectorAll(".seals,.figures,.ct__cols").forEach(function (g) {

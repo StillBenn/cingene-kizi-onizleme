@@ -426,6 +426,8 @@ html.is-end .hd { transform: translateY(-110%); }
 [data-ink].is-in .c { opacity: 1; }
 [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); transition-delay: var(--rd, 0s); }
 [data-reveal].is-in { opacity: 1; transform: none; }
+/* wiped off-screen in one step, so the next entry writes it from the start */
+[data-ink].is-reset .c, [data-reveal].is-reset { transition: none !important; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 980px) {
