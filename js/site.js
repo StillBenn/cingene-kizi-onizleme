@@ -48,9 +48,25 @@
     glide.to = Math.max(0, Math.min(maxY(), y));
     if (!glide.on) { glide.on = true; glide.y = scrollY; glide.last = performance.now(); requestAnimationFrame(glideStep); }
   }
+  /* long jumps (back to top, anchors) are timed instead: they start slowly, travel and settle,
+     where the exponential glide would leap hundreds of pixels on its first frame */
+  function travelTo(y) {
+    var from = scrollY, to = Math.max(0, Math.min(maxY(), y)), dist = Math.abs(to - from);
+    if (dist < innerHeight) return glideTo(to);
+    var dur = Math.min(2400, 900 + dist * .18), t0 = performance.now();
+    glide.on = false; glide.travel = true;
+    (function step(now) {
+      if (!glide.travel) return;
+      var t = Math.min(1, (now - t0) / dur), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      glide.y = glide.to = from + (to - from) * e;
+      scrollTo(0, glide.y);
+      if (t < 1) requestAnimationFrame(step); else glide.travel = false;
+    })(t0);
+  }
+  ["touchstart", "keydown", "mousedown"].forEach(function (ev) { addEventListener(ev, function () { glide.travel = false; }, { passive: true }); });
   function glideStep(now) {
     var dt = Math.min(50, now - glide.last); glide.last = now;
-    var k = 1 - Math.pow(1 - 0.075, dt / 16.67);
+    var k = 1 - Math.pow(1 - 0.068, dt / 16.67);
     glide.y += (glide.to - glide.y) * k;
     if (Math.abs(glide.to - glide.y) < 0.4) { glide.y = glide.to; glide.on = false; }
     scrollTo(0, glide.y);
@@ -61,7 +77,7 @@
       if (e.ctrlKey || root.classList.contains("menu-open")) return;
       var d = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1);
       if (!d) return;
-      e.preventDefault();
+      e.preventDefault(); glide.travel = false;
       glideTo((glide.on ? glide.to : scrollY) + d);
     }, { passive: false });
     addEventListener("scroll", function () { if (!glide.on) glide.y = glide.to = scrollY; }, { passive: true });
@@ -70,7 +86,7 @@
   document.addEventListener("click", function (e) {
     if (!e.target.closest("[data-top]")) return;
     e.preventDefault();
-    if (reduced) scrollTo(0, 0); else glideTo(0);
+    if (reduced) scrollTo(0, 0); else travelTo(0);
   });
   /* same-page anchors glide too */
   document.addEventListener("click", function (e) {
@@ -80,7 +96,7 @@
     if (!el) return;
     e.preventDefault();
     var y = el.getBoundingClientRect().top + scrollY - (el.id === "intro" ? 0 : parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
-    if (reduced) scrollTo(0, y); else glideTo(y);
+    if (reduced) scrollTo(0, y); else travelTo(y);
     history.replaceState(null, "", a.hash);
   });
 
@@ -199,16 +215,6 @@
     if (el.textContent.trim()) el.classList.add("lux");
   });
 
-  /* contact: the mosaic drifts a little behind its arched window, with the pointer */
-  if (fine && !reduced) {
-    document.querySelectorAll("[data-arch] .ct__window").forEach(function (w) {
-      addEventListener("pointermove", function (e) {
-        w.style.setProperty("--ax", ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
-        w.style.setProperty("--ay", ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
-      }, { passive: true });
-    });
-  }
-
   /* ---------- scroll-driven state: header, dark ending ---------- */
   var hero = document.querySelector(".hero");
   var darkStart = document.querySelector("[data-bloom]");
@@ -285,7 +291,16 @@
       b.tabIndex = on ? 0 : -1;
       if (on && focus) b.focus();
     });
-    document.querySelectorAll("[data-pack]").forEach(function (p) { p.classList.toggle("is-on", p.getAttribute("data-pack") === String(i)); });
+    /* the leaving pack lifts and dissolves (is-out) while the next one settles in after it */
+    document.querySelectorAll("[data-pack]").forEach(function (p) {
+      var on = p.getAttribute("data-pack") === String(i);
+      if (!on && p.classList.contains("is-on")) {
+        p.classList.add("is-out"); clearTimeout(p._out);
+        p._out = setTimeout(function () { p.classList.remove("is-out"); }, 1400);
+      }
+      if (on) { clearTimeout(p._out); p.classList.remove("is-out"); }
+      p.classList.toggle("is-on", on);
+    });
     /* the label facts cross-fade in one stacked cell, so the column never jumps */
     document.querySelectorAll(".pd__panel").forEach(function (p) {
       var on = p.id === "v-" + i;
@@ -293,9 +308,12 @@
       if (on) { p.removeAttribute("aria-hidden"); p.inert = false; } else { p.setAttribute("aria-hidden", "true"); p.inert = true; }
     });
     /* the ingredients around the pack follow the variety */
+    /* ...one by one, so the still life assembles around the pack instead of popping in at once */
+    var k = 0;
     document.querySelectorAll(".pd__fx").forEach(function (f) {
-      var v = f.getAttribute("data-v");
-      f.classList.toggle("is-on", v === "all" || v.split(",").indexOf(String(i)) > -1);
+      var v = f.getAttribute("data-v"), on = v === "all" || v.split(",").indexOf(String(i)) > -1;
+      if (on && !f.classList.contains("is-on")) f.style.setProperty("--in", (.5 + k++ * .09).toFixed(2) + "s");
+      f.classList.toggle("is-on", on);
     });
     if (history.replaceState) history.replaceState(null, "", i ? "#v" + (i + 1) : location.pathname);
   }

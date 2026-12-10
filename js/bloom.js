@@ -33,7 +33,10 @@
     { k: "yarrow",    x: .75, y: .57, s: .46, r: -18, p: [0, .5],    d: .76 },
     { k: "cacaopod",  x: .97, y: .74, s: .42, r: -55, p: [0, -.5],   d: .6 },
     { k: "dahlia",    x: .08, y: .67, s: .33, r: 0,   p: [0, .5],    d: .95 },
-    { k: "dahliab",   x: .71, y: .97, s: .34, r: 12,  p: [0, .5],    d: .88 }
+    { k: "dahliab",   x: .71, y: .97, s: .34, r: 12,  p: [0, .5],    d: .88 },
+    /* Antep pistachio: the red flower panicles of spring, and the rosy fruit clusters of late summer */
+    { k: "pistachiofruit", x: .37, y: .1, s: .44, r: 0, p: [0, -.5],  d: .7 },
+    { k: "pistachio", x: .9,  y: .9,  s: .5,  r: -8,  p: [-.3, .5],  d: .84, f: 1 }
   ];
 
   /* ---- shaders ---- */
