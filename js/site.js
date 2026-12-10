@@ -263,7 +263,6 @@
         var k = 1 - Math.pow(1 - 0.1, dt);
         cx += (px - cx) * k; cy += (py - cy) * k;
         st.style.setProperty("--px", cx.toFixed(4)); st.style.setProperty("--py", cy.toFixed(4));
-        st.dispatchEvent(new CustomEvent("stage:turn", { detail: { x: cx, y: cy } }));
         if (Math.abs(px - cx) + Math.abs(py - cy) > 0.002) raf = requestAnimationFrame(paint); else { raf = 0; lt = 0; }
       }
       addEventListener("pointermove", function (e) {
@@ -296,7 +295,7 @@
     /* the ingredients around the pack follow the variety */
     document.querySelectorAll(".pd__fx").forEach(function (f) {
       var v = f.getAttribute("data-v");
-      f.classList.toggle("is-on", v === "all" || v === String(i));
+      f.classList.toggle("is-on", v === "all" || v.split(",").indexOf(String(i)) > -1);
     });
     if (history.replaceState) history.replaceState(null, "", i ? "#v" + (i + 1) : location.pathname);
   }

@@ -187,7 +187,7 @@
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function smoother(x) { return x * x * x * (x * (x * 6 - 15) + 10); }
 
-  var raf = 0, last = 0, wake = { x: 0, y: 0 };
+  var raf = 0, last = 0, wake = { x: 0, y: 0 }, push = { x: 0, y: 0 };
   function kick() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   function frame(now) {
@@ -204,11 +204,15 @@
     L.x += (lx - L.x) * k; L.y += (ly - L.y) * k;
 
     /* the hand's wake: what it drags along, easing back */
-    var cap = u * .06;
-    wake.x += (Math.max(-cap, Math.min(cap, P.vx * 1.6)) - wake.x) * (1 - Math.pow(.82, dt));
-    wake.y += (Math.max(-cap, Math.min(cap, P.vy * 1.6)) - wake.y) * (1 - Math.pow(.82, dt));
+    /* heavy and slow, like the reference (spring mass 10, damping .99): petals drift after the hand, never flick */
+    var cap = u * .028;
+    wake.x += (Math.max(-cap, Math.min(cap, P.vx * .7)) - wake.x) * (1 - Math.pow(.95, dt));
+    wake.y += (Math.max(-cap, Math.min(cap, P.vy * .7)) - wake.y) * (1 - Math.pow(.95, dt));
     var pvx = P.vx, pvy = P.vy;
     P.vx *= Math.pow(.55, dt); P.vy *= Math.pow(.55, dt);
+    /* the hand's push is smoothed too, so a fast flick becomes a slow lean */
+    push.x += (pvx - push.x) * (1 - Math.pow(.9, dt)); push.y += (pvy - push.y) * (1 - Math.pow(.9, dt));
+    pvx = push.x; pvy = push.y;
 
     gl.clearColor(0, 0, 0, 0);   /* transparent: the dusk veil behind is the dark */
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -250,10 +254,11 @@
         var rx = P.x - piv.x, ry = P.y - piv.y, rl = Math.hypot(rx, ry);
         var near = P.on ? Math.exp(-Math.pow(Math.hypot(P.x - cx, P.y - cy) / (S * .55), 2)) : 0;
         var torque = rl > 1 ? (rx * pvy - ry * pvx) / (rl * S) * near * .5 : 0;
-        var wind = Math.sin(t * .45 + s.ph) * .022 + Math.sin(t * 1.15 + s.ph * 2) * .008;
-        s.v += (-(s.a - wind) * .016 + torque * .06) * dt;
-        s.v *= Math.pow(.94, dt);
-        s.a = Math.max(-.3, Math.min(.3, s.a + s.v * dt));
+        var wind = Math.sin(t * .35 + s.ph) * .018 + Math.sin(t * .9 + s.ph * 2) * .006;
+        /* a heavier stem: softer spring, smaller push, more damping, a gentler limit */
+        s.v += (-(s.a - wind) * .0075 + torque * .016) * dt;
+        s.v *= Math.pow(.955, dt);
+        s.a = Math.max(-.16, Math.min(.16, s.a + s.v * dt));
       }
       /* a picture that arrives late never pops: it fades in over its own first moments */
       var rv = reduced ? 1 : clamp01((now - s.born) / 700);

@@ -311,11 +311,6 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .pd__fx--loose.is-back.is-on { filter: blur(2.5px) drop-shadow(0 16px 18px rgba(43, 32, 30, .2)); opacity: .9; }
 @keyframes drift { from { transform: translateY(-7px) rotate(-3deg); } to { transform: translateY(7px) rotate(3deg); } }
 .pd__packs { z-index: 2; }
-/* 3D pouch (pouch.js): the canvas turns the pack itself, so the box no longer tilts and the photographs step aside */
-.pd__stage.is-3d .pd__packs { transform: none; }
-.pd__stage.is-3d .pd__pack { visibility: hidden; transition: none; }
-.pd__pouch { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
-  filter: drop-shadow(calc(var(--px) * -30px) 34px 28px rgba(43, 32, 30, .3)) drop-shadow(calc(var(--px) * -8px) 8px 8px rgba(43, 32, 30, .18)); }
 .pd__floor { position: absolute; left: 50%; bottom: 4.6%; width: 34%; height: 4%; transform: translateX(calc(-50% + var(--px) * -18px)); border-radius: 50%; background: radial-gradient(closest-side, rgba(43, 32, 30, .48), rgba(43, 32, 30, .12) 60%, transparent); filter: blur(3px); }
 .pd__info { position: relative; z-index: 1; }
 .pd__crumb { display: flex; gap: 10px; margin-bottom: 1.6rem; font: 600 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
@@ -408,8 +403,8 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .bloom__social { position: absolute; z-index: 1; right: var(--pad); bottom: clamp(24px, 5vh, 50px); display: flex; gap: clamp(22px, 3vw, 52px); margin: 0; padding: 0; list-style: none; }
 .bloom__social a { position: static; }
 /* the address: on hover it only warms into the candle gold, slowly; nothing moves */
-.bloom__mail { position: relative; transition: color 1s var(--ease); text-shadow: none; filter: drop-shadow(0 0 22px rgba(20, 17, 15, .9)); }
-.bloom__mail:hover, .bloom__mail:focus-visible { color: #E8C9A0; }
+.bloom__mail { position: relative; transition: color 1s var(--ease), text-shadow 1.2s var(--ease); text-shadow: none; filter: drop-shadow(0 0 22px rgba(20, 17, 15, .9)); }
+.bloom__mail:hover, .bloom__mail:focus-visible { color: #F2C67C; text-shadow: 0 0 26px rgba(242, 198, 124, .22); }
 html.is-end .hd { transform: translateY(-110%); }
 @media (max-width: 700px) {
   .bloom__social { left: var(--pad); right: auto; bottom: clamp(56px, 9vh, 80px); }
@@ -483,14 +478,14 @@ html.is-end .hd { transform: translateY(-110%); }
    The text is painted by a wide gradient clipped to the glyphs: rest colour | glint | hover colour;
    hovering slides it across. ---------- */
 .lux {
-  --lux-c: #7A5530; --lux-hi: #C9A46A;
+  --lux-c: #8A5A1F; --lux-hi: #D9AA55;
   background-image: linear-gradient(100deg, currentColor 0 38%, var(--lux-hi) 50%, var(--lux-c) 62% 100%);
   background-size: 270% 100%; background-position: 0 0; background-repeat: no-repeat;
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   transition: background-position 1.15s cubic-bezier(.6, 0, .2, 1);
 }
 .lux:hover, a:hover .lux, a:focus-visible .lux, .lux:focus-visible { background-position: 100% 0; }
-html.is-dark .hd .lux, .bloom .lux { --lux-c: #E8C9A0; --lux-hi: #FFF0D8; }
+html.is-dark .hd .lux, .bloom .lux { --lux-c: #F2C67C; --lux-hi: #FFF0D2; }
 @media (prefers-reduced-motion: reduce) { .lux { transition: none; } }
 
 /* ---------- contact: an arched window onto the Gypsy Girl mosaic, the address as the page's voice ---------- */
