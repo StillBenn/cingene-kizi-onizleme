@@ -91,7 +91,7 @@
     "void main(){",
     "  vec2 uv=vec2(vUv.x,1.-vUv.y);",           /* y down, like the 2D canvas */
     "  float hz=uHz;",
-    "  if(uv.y<hz){ gl_FragColor=vec4(lit(uv),1.); return; }",
+    "  if(uv.y<hz){ gl_FragColor=vec4(lit(uv)*mix(1.,.72,smoothstep(hz-.045,hz,uv.y)),1.); return; }",
     "  float w=(uv.y-hz)/(1.-hz);",
     /* the rings left by the hand + a slow swell, both bend the mirrored picture */
     "  vec2 wt=vec2(1./192.,1./72.);",
@@ -100,13 +100,15 @@
     "  float hU=texture2D(uWave,wv-vec2(0.,wt.y)).r, hD=texture2D(uWave,wv+vec2(0.,wt.y)).r;",
     "  vec2 g=vec2(hR-hL,hD-hU)*.9;",
     "  float sw=sin(uv.x*38.+uT*.9+w*22.)*.0016+sin(uv.x*91.-uT*1.3+w*55.)*.0009;",
-    "  vec2 ruv=vec2(uv.x+g.x*.06+sw*.6, hz-(uv.y-hz)*1.08+g.y*.05+sw*(1.+w*3.));",
+    "  vec2 ruv=vec2(uv.x+g.x*.09+sw*.6, hz-(uv.y-hz)*1.08+g.y*.05+sw*(1.+w*3.));",
     "  ruv.y=clamp(ruv.y,0.,hz-.002);",
     "  vec3 r=lit(ruv)*.5+lit(ruv+vec2(0.,.004))*.3+lit(ruv-vec2(0.,.006))*.2;",
     /* the water darkens away from the horizon and catches a little sheen on the rings */
-    "  float fade=mix(.62,.12,smoothstep(0.,1.,w));",
-    "  vec3 col=r*fade+vec3(.95,.86,.7)*max(0.,g.y)*.22*(1.-w);",
-    "  col+=vec3(.06,.05,.045)*(1.-smoothstep(0.,.08,w))*uRev*.25;",
+    "  float fade=mix(.62,.04,smoothstep(0.,.55,w))*mix(.8,1.,smoothstep(0.,.05,w));",
+    "  vec3 col=r*fade+vec3(.95,.86,.7)*(max(0.,g.y)*.5+abs(g.x)*.18)*(1.-w*.7);",
+    "  float bx=(uv.x*uRes.x-uE.x)/(uER*1.1);",
+    "  col+=vec3(.05,.042,.036)*(1.-smoothstep(0.,.22,w))*min(uRev,1.)*.35;",
+    "  col+=vec3(.95,.8,.58)*.10*exp(-bx*bx)*(1.-smoothstep(0.,.16,w))*min(uRev,1.);",
     "  gl_FragColor=vec4(col,1.);",
     "}"].join("\n");
   function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
@@ -164,7 +166,7 @@
     gl.viewport(0, 0, Wd, Hd);
     mobile = r.width < 760;
     HZ = mobile ? .74 : .72;
-    E = Hd * (mobile ? .26 : .34);
+    E = Hd * (mobile ? .3 : .34);
     EX = Wd * (mobile ? .5 : .43);
     EY = Hd * (mobile ? .4 : .41);
     kick();
@@ -202,7 +204,7 @@
     g.addColorStop(0, "#2B211B"); g.addColorStop(.55, "#1A1512"); g.addColorStop(1, "#110E0C");
     sx.fillStyle = g; sx.fillRect(0, 0, Wd, Hd);
     var mxE = (M.x - EX) / Wd, myE = (M.y - EY) / Hd;
-    var logoA = ease((s - .2) / 1.4), floraA = ease((s - .9) / 2.2);
+    var logoA = ease((s - .05) / .8), floraA = ease((s - .4) / 1.6);
     for (var n = 0; n < PLAN.length; n++) {
       var p = PLAN[n];
       if (p.k === "logo") {
@@ -231,7 +233,7 @@
       var cy = EY + py * E - myE * Hd * .015 * (p.d - .5) * M.l;
       var rise = (1 - floraA) * E * .12 * (1.2 - p.d);
       sx.save();
-      sx.globalAlpha = floraA * (p.fly ? 1 : .35 + .65 * p.d);
+      sx.globalAlpha = floraA * (p.fly ? 1 : .26 + .64 * p.d);
       sx.translate(cx, cy + rise);
       sx.rotate((p.r * Math.PI / 180) + p.a);
       if (p.fly) {
@@ -278,7 +280,7 @@
     gl.uniform1f(U.uER, E * 1.25);
     gl.uniform1f(U.uHz, HZ);
     gl.uniform1f(U.uT, now / 1000);
-    gl.uniform1f(U.uRev, reduced ? 9 : .2 + 4.2 * ease((s - .7) / 3.2));
+    gl.uniform1f(U.uRev, reduced ? 9 : .2 + 4.2 * ease((s - .25) / 2.2));
     gl.uniform1f(U.uML, fine ? M.l : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (visible && !reduced) raf = requestAnimationFrame(frame);
