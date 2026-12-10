@@ -171,18 +171,9 @@
     Array.prototype.forEach.call(g.children, function (c, i) { c.style.setProperty("--rd", (i * 0.09) + "s"); });
   });
 
-  /* ---------- roll: links whose letters roll up as their twin rolls in ----------
-     Each character becomes a span; the twin is the span's own text-shadow one line below,
-     so screen readers keep the original text through aria-label. */
-  document.querySelectorAll(".hd__nav > a, .hd__langs a, .bloom__top, .bloom__mail, .bloom__social a, .pd__crumb a, [data-roll]").forEach(function (el) {
-    if (el.children.length || !el.textContent.trim()) return;
-    var text = el.textContent, link = el.closest("a");
-    if (link && !link.hasAttribute("aria-label")) link.setAttribute("aria-label", link.textContent.trim());
-    var roll = document.createElement("span"); roll.className = "roll"; roll.setAttribute("aria-hidden", "true");
-    Array.from(text).forEach(function (ch, i) {
-      var c = document.createElement("span"); c.textContent = ch; c.style.setProperty("--i", i); roll.appendChild(c);
-    });
-    el.textContent = ""; el.appendChild(roll);
+  /* ---------- lux: the hover light that passes across link text (see .lux in site.css) ---------- */
+  document.querySelectorAll(".hd__nav > a, .hd__langs a, .menu nav a, .bloom__top, .bloom__social a, .pd__crumb a, [data-roll]").forEach(function (el) {
+    if (el.textContent.trim()) el.classList.add("lux");
   });
 
   /* contact: the mosaic drifts a little behind its arched window, with the pointer */
@@ -249,6 +240,7 @@
         var k = 1 - Math.pow(1 - 0.1, dt);
         cx += (px - cx) * k; cy += (py - cy) * k;
         st.style.setProperty("--px", cx.toFixed(4)); st.style.setProperty("--py", cy.toFixed(4));
+        st.dispatchEvent(new CustomEvent("stage:turn", { detail: { x: cx, y: cy } }));
         if (Math.abs(px - cx) + Math.abs(py - cy) > 0.002) raf = requestAnimationFrame(paint); else { raf = 0; lt = 0; }
       }
       addEventListener("pointermove", function (e) {

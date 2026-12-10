@@ -57,11 +57,21 @@
     "  gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,0.,1.);",
     "}"].join("\n");
   var FS = [
-    "precision mediump float;",
-    "uniform sampler2D tex; uniform vec2 uL, uCtr; uniform float uR, uDim, uRev, uGlow, uCr;",
+    "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif",
+    "uniform sampler2D tex; uniform vec2 uL, uCtr; uniform float uR, uDim, uRev, uGlow, uCr, uFront, uH, uTn;",
     "varying vec2 vUv, vPx;",
+    "float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}",
+    "float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);",
+    "  return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+1.),f.x),f.y);}",
     "void main(){",
     "  vec4 c=texture2D(tex,vUv);",
+    /* the rising light: a soft, frayed front travels from the bottom of the screen to the top;
+       below it the garden is open, at its edge a little extra light washes over the petals */
+    "  vec2 sp=vPx/uH;",
+    "  float nz=(vn(sp*3.2+vec2(0.,uTn*.06))*.65+vn(sp*8.+vec2(uTn*.05,0.))*.35-.5)*.22;",
+    "  float y=sp.y+nz;",
+    "  float open=smoothstep(uFront-.02,uFront+.34,y);",
+    "  float wash=exp(-pow((y-uFront-.12)/.13,2.))*step(-.2,uFront)*.55;",
     "  vec3 s=c.rgb/max(c.a,.001);",
     "  float g=dot(s,vec3(.299,.587,.114));",
     /* the garden is almost colourless in the dark; the hand's light gives the colour back */
@@ -73,7 +83,8 @@
     "  vec2 cd=(vPx-uCtr)/uCr; l*=mix(.6,1.,smoothstep(.2,1.,length(cd)))+lit*.3;",
     /* every picture fades out well before its frame, so no cut edge can ever show */
     "  float ed=min(min(vUv.x,1.-vUv.x),min(vUv.y,1.-vUv.y));",
-    "  float a=c.a*uRev*smoothstep(0.,.16,ed);",
+    "  l+=wash*(.5+.5*uDim);",
+    "  float a=c.a*uRev*open*smoothstep(0.,.16,ed);",
     "  gl_FragColor=vec4(col*l*a,a);",
     "}"].join("\n");
   function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
@@ -83,7 +94,7 @@
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { sec.classList.add("no-gl"); return; }
   gl.useProgram(pr);
   var U = {};
-  ["uRes", "uC", "uPiv", "uM", "uMV", "uS", "uRot", "uAng", "uT", "uPh", "uMR", "uFlip", "tex", "uL", "uCtr", "uCr", "uR", "uDim", "uRev", "uGlow"]
+  ["uRes", "uC", "uPiv", "uM", "uMV", "uS", "uRot", "uAng", "uT", "uPh", "uMR", "uFlip", "tex", "uL", "uCtr", "uCr", "uR", "uDim", "uRev", "uGlow", "uFront", "uH", "uTn"]
     .forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
 
   /* a 24 x 24 grid, so the clusters can bend smoothly */
@@ -155,13 +166,26 @@
   sec.addEventListener("pointerdown", move, { passive: true });
   sec.addEventListener("pointerleave", function () { P.on = false; });
 
-  var visible = false, enterT = 0;
+  var visible = false;
   new IntersectionObserver(function (en) { if (en[0].isIntersecting) load(); }, { rootMargin: "100% 0px" }).observe(sec);
-  new IntersectionObserver(function (en) {
-    visible = en[0].isIntersecting;
-    if (visible && !enterT) enterT = performance.now();
-    kick();
-  }, { threshold: 0.02 }).observe(sec);
+  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; kick(); }, { threshold: 0.02 }).observe(sec);
+
+  /* ---- the opening, in order ----
+     Nothing of the garden shows while the page is still sinking into the dark. Once the ending
+     fills the screen, the address surfaces (CSS, .is-lit), then a soft light rises from the bottom
+     of the screen to the top and opens the garden, the clusters straighten up as it passes and
+     the whole scene settles back a touch. Leaving the ending resets it, so it opens again next time. */
+  var litT = 0;
+  function checkLit() {
+    var r = sec.getBoundingClientRect(), vh = innerHeight;
+    if (!litT && r.top < vh * 0.06 && r.bottom > vh * 0.5) { litT = performance.now(); sec.classList.add("is-lit"); kick(); }
+    else if (litT && r.top > vh * 0.55) { litT = 0; sec.classList.remove("is-lit"); }
+  }
+  addEventListener("scroll", checkLit, { passive: true });
+  addEventListener("resize", checkLit);
+  checkLit();
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function smoother(x) { return x * x * x * (x * (x * 6 - 15) + 10); }
 
   var raf = 0, last = 0, wake = { x: 0, y: 0 };
   function kick() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -201,12 +225,23 @@
     /* portrait: the garden is pushed out to the edges, away from the address */
     var spread = W < H ? 1.45 : 1;
 
-    var age = enterT ? (now - enterT) / 1000 : 0;
+    /* the timeline since the screen went dark (seconds) */
+    var age = litT ? (now - litT) / 1000 : 0;
+    var sweep = reduced ? (litT ? 1 : 0) : smoother(clamp01((age - 1.0) / 6.4));
+    var rise = reduced ? 1 : 1 - Math.pow(1 - clamp01((age - 1.0) / 7.5), 3);
+    var settle = reduced ? 1 : 1 - Math.pow(1 - clamp01((age - 0.8) / 7), 4);
+    var zoom = 1 + 0.07 * (1 - settle);
+    gl.uniform1f(U.uFront, litT ? 1.3 - 1.75 * sweep : 2);
+    gl.uniform1f(U.uH, H * dpr);
+    gl.uniform1f(U.uTn, t);
+
     for (n = 0; n < C.length; n++) {
       var s = C[n], c = s.c;
       if (!tex[c.k]) continue;
-      if (!s.born) s.born = Math.max(age, .001);
+      if (!s.born) s.born = now;
       var cx = (.5 + (c.x - .5) * spread) * W, cy = (.5 + (c.y - .5) * (W < H ? 1.08 : 1)) * H, S = c.s * u, ro = c.r * Math.PI / 180;
+      /* the scene settles back from a slight close-up, and every cluster comes up from a little lower */
+      cx = W / 2 + (cx - W / 2) * zoom; cy = H / 2 + (cy - H / 2) * zoom + (1 - rise) * H * (0.05 + 0.05 * c.d); S *= zoom;
       /* pivot in screen space */
       var px = c.p[0] * S, py = c.p[1] * S;
       var piv = { x: cx + Math.cos(ro) * px - Math.sin(ro) * py, y: cy + Math.sin(ro) * px + Math.cos(ro) * py };
@@ -220,7 +255,8 @@
         s.v *= Math.pow(.94, dt);
         s.a = Math.max(-.3, Math.min(.3, s.a + s.v * dt));
       }
-      var rv = reduced ? 1 : Math.max(0, Math.min(1, (age - s.born - (1 - c.d) * .5 - n * .06) / 2.2));
+      /* a picture that arrives late never pops: it fades in over its own first moments */
+      var rv = reduced ? 1 : clamp01((now - s.born) / 700);
       rv = rv * rv * (3 - 2 * rv);
       gl.bindTexture(gl.TEXTURE_2D, tex[c.k]);
       gl.uniform2f(U.uC, cx * dpr, cy * dpr);
@@ -228,13 +264,14 @@
       gl.uniform1f(U.uS, S * dpr);
       gl.uniform1f(U.uRot, ro);
       gl.uniform1f(U.uFlip, c.f ? 1 : 0);
-      gl.uniform1f(U.uAng, s.a);
+      /* as the light passes, each cluster straightens up from a slight lean, like a stem lifting its head */
+      gl.uniform1f(U.uAng, s.a + (1 - rise) * (c.x < .5 ? -0.13 : 0.13));
       gl.uniform1f(U.uPh, s.ph);
       gl.uniform1f(U.uDim, c.d);
       gl.uniform1f(U.uRev, rv);
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
     }
-    if (visible && (!reduced || age < 4)) raf = requestAnimationFrame(frame);
+    if (visible && (!reduced || !litT || age < 4)) raf = requestAnimationFrame(frame);
   }
 
   addEventListener("resize", function () { clearTimeout(size.t); size.t = setTimeout(size, 120); });

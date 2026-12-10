@@ -311,6 +311,11 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .pd__fx--loose.is-back.is-on { filter: blur(2.5px) drop-shadow(0 16px 18px rgba(43, 32, 30, .2)); opacity: .9; }
 @keyframes drift { from { transform: translateY(-7px) rotate(-3deg); } to { transform: translateY(7px) rotate(3deg); } }
 .pd__packs { z-index: 2; }
+/* 3D pouch (pouch.js): the canvas turns the pack itself, so the box no longer tilts and the photographs step aside */
+.pd__stage.is-3d .pd__packs { transform: none; }
+.pd__stage.is-3d .pd__pack { visibility: hidden; transition: none; }
+.pd__pouch { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+  filter: drop-shadow(calc(var(--px) * -30px) 34px 28px rgba(43, 32, 30, .3)) drop-shadow(calc(var(--px) * -8px) 8px 8px rgba(43, 32, 30, .18)); }
 .pd__floor { position: absolute; left: 50%; bottom: 4.6%; width: 34%; height: 4%; transform: translateX(calc(-50% + var(--px) * -18px)); border-radius: 50%; background: radial-gradient(closest-side, rgba(43, 32, 30, .48), rgba(43, 32, 30, .12) 60%, transparent); filter: blur(3px); }
 .pd__info { position: relative; z-index: 1; }
 .pd__crumb { display: flex; gap: 10px; margin-bottom: 1.6rem; font: 600 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
@@ -383,7 +388,16 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .bloom__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: var(--dk, 1); -webkit-mask-image: linear-gradient(transparent, #000 22%); mask-image: linear-gradient(transparent, #000 22%); }
 /* dusk: one fixed veil that darkens the whole screen as the ending comes up, so there is never an edge between light page and dark garden */
 .dusk { position: fixed; inset: 0; z-index: 5; pointer-events: none; background: var(--d-bg); opacity: var(--dk, 0); }
-.bloom > :not(canvas) { opacity: calc(var(--dk, 1) * 1.6 - .6); }
+/* the ending opens in order (bloom.js adds .is-lit once the screen is fully dark):
+   the address surfaces first like ink settling, the small links after it, then the garden rises from below */
+.bloom > :not(canvas) { opacity: 0; filter: blur(10px); transform: translateY(14px);
+  transition: opacity .7s var(--ease), filter .7s var(--ease), transform .7s var(--ease); }
+.bloom__top { transform: translate(-50%, 14px); }
+.bloom.is-lit > :not(canvas) { opacity: 1; filter: blur(0); transform: none;
+  transition: opacity 1.8s var(--ease), filter 2.2s var(--ease), transform 2.4s var(--ease); transition-delay: 1.1s; }
+.bloom.is-lit > .bloom__mid { transition-delay: .35s; }
+.bloom.is-lit > .bloom__top { transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .bloom > :not(canvas) { filter: none; transform: none; } .bloom__top { transform: translateX(-50%); } }
 .bloom a { color: inherit; text-decoration: none; }
 .bloom__top, .bloom__copy, .bloom__social a { position: absolute; z-index: 1; font: 400 15px/1 var(--sans); letter-spacing: .01em; color: var(--d-text); }
 .bloom__top { top: clamp(26px, 5.5vh, 56px); left: 50%; transform: translateX(-50%); }
@@ -393,12 +407,9 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .bloom__copy { left: var(--pad); bottom: clamp(24px, 5vh, 50px); margin: 0; }
 .bloom__social { position: absolute; z-index: 1; right: var(--pad); bottom: clamp(24px, 5vh, 50px); display: flex; gap: clamp(22px, 3vw, 52px); margin: 0; padding: 0; list-style: none; }
 .bloom__social a { position: static; }
-/* the address comes forward: letters roll into a warm candle tone, the mail grows a touch and a soft light opens behind it */
-.bloom__mail { --roll-c: #E8C9A0; position: relative; transition: transform 1.1s var(--ease), letter-spacing 1.1s var(--ease); text-shadow: none; filter: drop-shadow(0 0 22px rgba(20, 17, 15, .9)); }
-.bloom__mail::before { content: ""; position: absolute; z-index: -1; inset: -90% -18%; border-radius: 50%; background: radial-gradient(closest-side, rgba(232, 201, 160, .16), transparent); opacity: 0; transform: scale(.7); transition: opacity 1.1s var(--ease), transform 1.4s var(--ease); pointer-events: none; }
-.bloom__mail:hover, .bloom__mail:focus-visible { transform: scale(1.045); letter-spacing: .005em; }
-.bloom__mail:hover::before, .bloom__mail:focus-visible::before { opacity: 1; transform: scale(1); }
-.bloom__top, .bloom__social a { --roll-c: #E8C9A0; }
+/* the address: on hover it only warms into the candle gold, slowly; nothing moves */
+.bloom__mail { position: relative; transition: color 1s var(--ease); text-shadow: none; filter: drop-shadow(0 0 22px rgba(20, 17, 15, .9)); }
+.bloom__mail:hover, .bloom__mail:focus-visible { color: #E8C9A0; }
 html.is-end .hd { transform: translateY(-110%); }
 @media (max-width: 700px) {
   .bloom__social { left: var(--pad); right: auto; bottom: clamp(56px, 9vh, 80px); }
@@ -465,11 +476,20 @@ html.is-end .hd { transform: translateY(-110%); }
 /* v3 polish */
 @media (max-width: 700px) { .bloom__mail { font-size: 24px; } }
 
-/* ---------- roll: the site's one hover language — letters roll up and their twin rolls in, no underlines ---------- */
-.roll { display: inline-block; overflow: hidden; vertical-align: top; line-height: 1.32; margin: -.16em -.04em; padding: .16em .04em; }
-.roll > span { display: inline-block; white-space: pre; text-shadow: 0 1.9em 0 var(--roll-c, currentColor); transition: transform .8s cubic-bezier(.7, 0, .2, 1); transition-delay: calc(var(--i) * 16ms); }
-a:hover .roll > span, a:focus-visible .roll > span { transform: translateY(-1.9em); }
-@media (hover: none), (prefers-reduced-motion: reduce) { .roll > span { transition: none; } a:hover .roll > span { transform: none; } }
+/* ---------- lux: the site's one hover language — a soft gilt light passes across the letters
+   and leaves them in a warm tone, like candlelight moving over engraved type. Nothing moves, nothing underlines.
+   The text is painted by a wide gradient clipped to the glyphs: rest colour | glint | hover colour;
+   hovering slides it across. ---------- */
+.lux {
+  --lux-c: #7A5530; --lux-hi: #C9A46A;
+  background-image: linear-gradient(100deg, currentColor 0 38%, var(--lux-hi) 50%, var(--lux-c) 62% 100%);
+  background-size: 270% 100%; background-position: 0 0; background-repeat: no-repeat;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  transition: background-position 1.15s cubic-bezier(.6, 0, .2, 1);
+}
+.lux:hover, a:hover .lux, a:focus-visible .lux, .lux:focus-visible { background-position: 100% 0; }
+html.is-dark .hd .lux, .bloom .lux { --lux-c: #E8C9A0; --lux-hi: #FFF0D8; }
+@media (prefers-reduced-motion: reduce) { .lux { transition: none; } }
 
 /* ---------- contact: an arched window onto the Gypsy Girl mosaic, the address as the page's voice ---------- */
 .ct { padding: calc(var(--hd-h) + clamp(16px, 4vh, 50px)) 0 clamp(70px, 12vh, 140px); }

@@ -37,9 +37,9 @@
   var SCENE_ASPECT = 16 / 9;
 
   var CFG = {
-    falloff: 0.135,          /* stamp radius, in screen heights */
-    alpha: 0.7,
-    dissipation: 0.953,     /* share kept per 60 fps frame */
+    falloff: 0.2,            /* stamp radius, in screen heights (reference: .38 × .5 = .19) */
+    alpha: 1.0,
+    dissipation: 0.958,     /* share kept per 60 fps frame: the trail closes behind the hand over ~1.5 s */
     mouseEase: 0.4,
     ghostStrength: 1.6,
     flat: 0.54504,          /* light of the flat wall */
@@ -122,7 +122,8 @@
     "  float m3=texture(tNoise,q*3.4+vec2(uTime*.024,-uTime*.012)+m2*.25).g;",
     "  float dens=smoothstep(.18,.86,m1*.55+m2*.32+m3*.13);",
     "  vec3 mist=mix(vec3(.9,.895,.887),vec3(.976,.974,.968),smoothstep(.2,.85,m2*.6+m3*.4));",
-    "  float clear=smoothstep(.04,.55,e);",
+    /* the mist opens on the faintest trace, so the whole path stays open and closes from its tail, slowly, as the trace fades */
+  "  float clear=1.-pow(1.-smoothstep(0.,.3,e),3.);",
     "  float fog=min(1.,uFog*(.975+.025*dens))*(1.-clear);",
     "  col=mix(col,mist,fog);",
     "  col=mix(col,vec3(.957,.953,.945),uVeil);",
@@ -303,7 +304,9 @@
 
     if (target.x >= 0) {
       mouse.x += (target.x - mouse.x) * CFG.mouseEase; mouse.y += (target.y - mouse.y) * CFG.mouseEase;
-      vel.x = (mouse.x - last.x) * delta; vel.y = (mouse.y - last.y) * delta;
+      /* velocity is eased like the reference: it follows quickly while moving and dies away slowly when the hand stops */
+      var rx = (mouse.x - last.x) / delta, ry = (mouse.y - last.y) / delta, k = (rx || ry) ? 0.1 : 0.04;
+      vel.x += (rx - vel.x) * k * delta; vel.y += (ry - vel.y) * k * delta;
       last.x = mouse.x; last.y = mouse.y;
     }
     /* once the veil has lifted, the ghost hand starts showing the wall (touch screens have no pointer to do it) */
