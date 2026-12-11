@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Gypsy Girl — corporate site
    Plaster grey world (light) that sinks into the dark at the end of the page.
    Palette audited (palet_denetle.py): no pure black/white, text never white.
@@ -246,6 +246,11 @@ html.no-webgl .hero { background: var(--bg) url(../img/hero/l3-m.jpg) center / c
 .about__grid { display: grid; grid-template-columns: var(--split); gap: var(--split-gap); align-items: center; }
 .about__mosaic { margin: 0; position: relative; }
 .about__mosaic img { width: 100%; aspect-ratio: 4 / 3.6; object-fit: cover; object-position: 50% 40%; filter: saturate(.86) contrast(1.02); box-shadow: 0 40px 80px -30px rgba(43, 32, 30, .45); }
+/* the eyes (gaze.js): a layer exactly over the picture, same crop and same grade, drawing only the eyes */
+.about__frame { position: relative; }
+.about__mosaic img { display: block; }
+.about__eyes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; filter: saturate(.86) contrast(1.02); opacity: 0; transition: opacity .6s var(--ease); }
+.about__mosaic.is-gazing .about__eyes { opacity: 1; }
 .about__mosaic figcaption { margin-top: 14px; font: 500 11px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--muted); }
 .about__text p:not(.eyebrow) { color: var(--muted); max-width: 52ch; }
 .about__text .display { font-size: clamp(36px, 4.2vw, 68px); }
@@ -526,8 +531,10 @@ html.gc-gl .gc__emblem { display: none; }
 .gc__social { display: flex; gap: 26px; margin: clamp(22px, 3.6vh, 38px) 0 0; padding: 0; list-style: none; font: 400 13.5px/1 var(--sans); }
 .gc__reg { margin: clamp(14px, 2.2vh, 22px) 0 0; font: 400 12.5px/1.4 var(--sans); letter-spacing: .04em; color: var(--d-muted); }
 .gc__step { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); font: 400 14px/1 var(--sans); letter-spacing: .01em; color: var(--d-text); padding: 15px 6px; }
-.gc__arrow { display: inline-block; margin-left: .45em; transition: transform .8s var(--ease-glide); }
-.gc__step:hover .gc__arrow { transform: translateX(4px); }
+/* the arrow sits outside the gilt text (.lux paints by clipping a background to the glyphs; a moving child inside it
+   was painted out of place in Chrome) — it only warms in colour and drifts a few pixels, never jumps */
+.gc__arrow { display: inline-block; margin-left: .45em; color: var(--d-text); transition: transform .8s var(--ease-glide), color 1.15s cubic-bezier(.6, 0, .2, 1); }
+.gc__step:hover .gc__arrow, .gc__step:focus-visible .gc__arrow { transform: translateX(4px); color: #F2C67C; }
 .gc__step--next { bottom: clamp(26px, 5vh, 48px); }
 .gc .lux { --lux-c: #F2C67C; --lux-hi: #FFF0D2; }
 /* arrival: the words come after the emblem, one line after another */

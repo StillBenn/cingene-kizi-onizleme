@@ -181,15 +181,14 @@
   var litT = 0;
   function checkLit() {
     var r = sec.getBoundingClientRect(), vh = innerHeight;
-    if (!litT && r.top < vh * 0.06 && r.bottom > vh * 0.5) { litT = performance.now(); sec.classList.add("is-lit"); kick(); }
+    if (!litT && r.top < vh * 0.2 && r.bottom > vh * 0.5) { litT = performance.now(); sec.classList.add("is-lit"); kick(); }
     else if (litT && r.top > vh * 0.55) { litT = 0; sec.classList.remove("is-lit"); }
   }
   addEventListener("scroll", checkLit, { passive: true });
   addEventListener("resize", checkLit);
   checkLit();
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
-  function smoother(x) { return x * x * x * (x * (x * 6 - 15) + 10); }
-
+  
   var raf = 0, last = 0, wake = { x: 0, y: 0 }, push = { x: 0, y: 0 };
   function kick() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
@@ -234,11 +233,12 @@
 
     /* the timeline since the screen went dark (seconds) */
     var age = litT ? (now - litT) / 1000 : 0;
-    var sweep = reduced ? (litT ? 1 : 0) : smoother(clamp01((age - 1.0) / 6.4));
-    var rise = reduced ? 1 : 1 - Math.pow(1 - clamp01((age - 1.0) / 7.5), 3);
-    var settle = reduced ? 1 : 1 - Math.pow(1 - clamp01((age - 0.8) / 7), 4);
+    /* the light starts at the bottom edge the moment the screen is dark (no idle wait) and slows as it climbs */
+    var sweep = reduced ? (litT ? 1 : 0) : 1 - Math.pow(1 - clamp01((age - 0.08) / 4.6), 2.2);
+    var rise = reduced ? 1 : 1 - Math.pow(1 - clamp01((age - 0.08) / 5), 3);
+    var settle = reduced ? 1 : 1 - Math.pow(1 - clamp01(age / 5.5), 4);
     var zoom = 1 + 0.07 * (1 - settle);
-    gl.uniform1f(U.uFront, litT ? 1.3 - 1.75 * sweep : 2);
+    gl.uniform1f(U.uFront, litT ? 1.06 - 1.51 * sweep : 2);
     gl.uniform1f(U.uH, H * dpr);
     gl.uniform1f(U.uTn, t);
 
