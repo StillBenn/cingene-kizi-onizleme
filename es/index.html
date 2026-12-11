@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..400&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../css/site.css?v=202612111515">
+<link rel="stylesheet" href="../css/site.css?v=202612112027">
 <script>/* page-to-page dissolve: the home page opens with its own loader, so it takes no dissolve; a skipped one stays quiet */
 addEventListener("pagereveal",function(e){var t=e.viewTransition;if(!t)return;t.ready.catch(function(){});t.finished.catch(function(){});if(document.querySelector("[data-loader]"))t.skipTransition()});</script>
 </head>
@@ -60,40 +60,17 @@ addEventListener("pagereveal",function(e){var t=e.viewTransition;if(!t)return;t.
 
 <main id="main">
 
+  <canvas class="wall" data-hero-canvas data-src="../img/hero/" aria-hidden="true"></canvas>
+
   <section class="hero" aria-label="Gypsy Girl">
     <h1 class="sr">Gypsy Girl — Premium Quality. From The Hand Of Belkıs.</h1>
-    <canvas class="hero__canvas" data-hero-canvas data-src="../img/hero/" aria-hidden="true"></canvas>
-    <a class="hero__scroll" href="#intro" aria-label="Desplazar"><i aria-hidden="true"></i></a>
-  </section>
-
-  <section class="intro" id="intro">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>De la mano de Belkıs</p>
-      <h2 class="display" data-ink>Los sabores más antiguos de Anatolia, hechos con la precisión de hoy para las mesas del mundo.</h2>
-      <p class="lead" data-reveal>Gypsy Girl une la herencia culinaria de Gaziantep con altos estándares de calidad y una producción moderna, y lleva sabores auténticos, fiables y premium a todos los rincones del mundo.</p>
+    <div class="hero__row">
+      <span class="mark hero__mark" aria-hidden="true"></span>
+      <p class="hero__slogan" aria-hidden="true">From The Hand Of Belkıs</p>
     </div>
   </section>
 
-  <section class="teaser" aria-labelledby="teaser-t">
-    <div class="wrap teaser__head">
-      <div>
-        <p class="eyebrow" data-reveal>Nuestros productos</p>
-        <h2 class="display display--m" id="teaser-t" data-ink>Nueve series, una sola mano.</h2>
-      </div>
-      <p class="lead" data-reveal>Pistacho de Antep, chocolate, kadayıf y café molido en piedra: cada serie empieza con un ingrediente anatolio y termina en un envase sellado, listo para exportar.</p>
-    </div>
-    <div class="wrap">
-      <ul class="teaser__row">
-        <li class="tz" style="--tone:var(--t-turkish-delight);--rd:0.00s" data-reveal><a href="../es/products/turkish-delight/"><span class="tz__img"><img class="tz__pack" src="../img/paket/turkish-delight-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Delicia turca y Cube Mallow</span><span class="tz__series">Turkish Delight</span></a></li>
-        <li class="tz" style="--tone:var(--t-ball-mallow);--rd:0.12s" data-reveal><a href="../es/products/ball-mallow/"><span class="tz__img"><img class="tz__pack" src="../img/paket/ball-mallow-3.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Esferas de malvavisco rellenas</span><span class="tz__series">Ball Mallow</span></a></li>
-        <li class="tz" style="--tone:var(--t-coffee-ottoman);--rd:0.24s" data-reveal><a href="../es/products/coffee-ottoman/"><span class="tz__img"><img class="tz__pack" src="../img/paket/coffee-ottoman-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Otomano y Menengiç</span><span class="tz__series">Anatolian Coffee</span></a></li>
-        <li class="tz" style="--tone:var(--t-pistachio-paste);--rd:0.36s" data-reveal><a href="../es/products/pistachio-paste/"><span class="tz__img"><img class="tz__pack" src="../img/paket/pistachio-paste-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Pasta de pistacho de Antep</span><span class="tz__series">Pistachio Paste</span></a></li>
-      </ul>
-      <a class="btn btn--line" href="../es/products/" data-reveal>Ver todos los productos<i aria-hidden="true"></i></a>
-    </div>
-  </section>
-
-  <section class="taste" aria-labelledby="taste-t">
+  <section class="taste" id="taste" aria-labelledby="taste-t">
     <div class="wrap taste__grid">
       <div class="taste__head">
         <p class="eyebrow" data-reveal>Chocolate premium</p>
@@ -105,6 +82,25 @@ addEventListener("pagereveal",function(e){var t=e.viewTransition;if(!t)return;t.
         <p data-reveal>Una receta de la mano de Belkıs, hecha con la precisión de hoy. Dulce, nunca pesado; intenso, nunca estridente.</p>
         <a class="btn btn--line" href="../es/about/" data-reveal>Nuestra historia<i aria-hidden="true"></i></a>
       </div>
+    </div>
+  </section>
+
+  <section class="teaser" aria-labelledby="teaser-t">
+    <div class="wrap teaser__head">
+      <div>
+        <p class="eyebrow" data-reveal>Nuestros productos</p>
+        <h2 class="display display--m" id="teaser-t" data-ink>Siete series, una sola mano.</h2>
+      </div>
+      <p class="lead" data-reveal>Esferas de malvavisco, nidos de pájaro, mini conos y café: cada serie nace en tierra de Anatolia y termina en un envase sellado, listo para exportar.</p>
+    </div>
+    <div class="wrap">
+      <ul class="teaser__row">
+        <li class="tz" style="--tone:var(--t-turkish-delight);--rd:0.00s" data-reveal><a href="../es/products/turkish-delight/"><span class="tz__img"><img class="tz__pack" src="../img/paket/turkish-delight-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Delicia turca y Cube Mallow</span><span class="tz__series">Turkish Delight</span></a></li>
+        <li class="tz" style="--tone:var(--t-ball-mallow);--rd:0.12s" data-reveal><a href="../es/products/ball-mallow/"><span class="tz__img"><img class="tz__pack" src="../img/paket/ball-mallow-3.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Esferas de malvavisco rellenas</span><span class="tz__series">Ball Mallow</span></a></li>
+        <li class="tz" style="--tone:var(--t-anatolian-coffee);--rd:0.24s" data-reveal><a href="../es/products/anatolian-coffee/"><span class="tz__img"><img class="tz__pack" src="../img/paket/coffee-ottoman-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Dibek, otomano, menengiç, café turco y salep</span><span class="tz__series">Anatolian Coffee</span></a></li>
+        <li class="tz" style="--tone:var(--t-pistachio-paste);--rd:0.36s" data-reveal><a href="../es/products/pistachio-paste/"><span class="tz__img"><img class="tz__pack" src="../img/paket/pistachio-paste-1.webp" alt="" loading="lazy" decoding="async"></span><span class="tz__name">Pasta de pistacho de Antep</span><span class="tz__series">Pistachio Paste</span></a></li>
+      </ul>
+      <a class="btn btn--line" href="../es/products/" data-reveal>Ver todos los productos<i aria-hidden="true"></i></a>
     </div>
   </section>
 
@@ -157,8 +153,8 @@ addEventListener("pagereveal",function(e){var t=e.viewTransition;if(!t)return;t.
   </ul>
 </section>
 </main>
-<script src="../js/hero.js?v=202612111515" defer></script>
-<script src="../js/bloom.js?v=202612111515" defer></script>
-<script src="../js/site.js?v=202612111515" defer></script>
+<script src="../js/hero.js?v=202612112027" defer></script>
+<script src="../js/bloom.js?v=202612112027" defer></script>
+<script src="../js/site.js?v=202612112027" defer></script>
 </body></html>
 

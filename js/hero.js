@@ -1,27 +1,32 @@
 /* ==========================================================================
-   Hero: a plaster wall whose relief rises where the pointer passes
+   Home wall: one plaster wall behind the whole home page; reliefs swell out
+   of it where the pointer passes
    --------------------------------------------------------------------------
-   The relief (the Zeugma offering frieze, the Gypsy Girl medallion and
-   "From The Hand Of Belkıs") was built in Blender from a height map and lit at
-   six heights, from flat (l0) to fully raised (l5). Each level is used as its
-   light relative to the flat wall (l / l0), so the wall itself is perfectly
-   even and only the relief's own light and shadow remain.
+   The wall is a fixed canvas behind every home section. It moves with the
+   page at a third of the scroll speed, and three relief scenes sit in it one
+   under the other (the Zeugma offering frieze, an Antep pistachio branch, a
+   coffee branch), then repeat.
 
-   At rest the wall is flat plaster: the relief is hidden in it. A "flowmap"
-   (a small texture rendered into itself every frame) remembers where the
-   pointer has been: the pointer stamps a large soft blot, frayed by noise, and
-   the whole map fades a little every frame. Where it is strong, the relief
-   rises through the six light levels; where it fades, the relief sinks back
-   into the wall.
+   Each scene was built in Blender from a height map and lit at six heights,
+   from flat (l0) to fully raised (l5). Each level is used as its light
+   relative to the flat wall (l / l0), so the wall itself stays perfectly even
+   and only the relief's own light and shadow show.
+
+   At rest the wall is plain plaster: the reliefs are hidden in it. A
+   "flowmap" (a small texture rendered into itself every frame) remembers
+   where the pointer has been: the pointer stamps a large soft blot, frayed by
+   noise, and the map fades a little every frame. Where it is strong the
+   relief rises through the six light levels AND swells towards the viewer:
+   a raised point is drawn as a camera would see it, pushed away from the
+   centre of the screen by its height (perspective), so the forms grow and
+   bulge, not only darken. Where the trace fades the relief sinks back.
 
    A second, invisible pointer makes one to three trembling strokes, rests one
-   to three seconds and starts again, so the wall breathes on its own.
+   to three seconds and starts again, so the wall breathes on its own (and
+   phones, which have no pointer, still see it).
 
-   The page opens white; the veil thins into a pale, even wall, and only
-   the relief's own light and shadow show where the pointer passes. Nothing is raised at rest; the brand keeps its own ink colour only
-   where the pointer uncovers it; the figures stay plaster.
-
-   m.png: R = brand area, G = brand ink lines. plaster.jpg = wall texture.
+   Files (img/hero/): w<scene>-l<0..5>.jpg light levels, w<scene>-h.jpg
+   height, "-m" = the half-size set for small screens; plaster.jpg.
    ========================================================================== */
 (function () {
   "use strict";
@@ -34,39 +39,43 @@
 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var SRC = canvas.getAttribute("data-src") || "img/hero/";
-  var SCENE_ASPECT = 16 / 9;
+  var SCENES = 3, LEVELS = 6;
 
   var CFG = {
     falloff: 0.2,            /* stamp radius, in screen heights (reference: .38 × .5 = .19) */
     alpha: 1.0,
-    dissipation: 0.958,     /* share kept per 60 fps frame: the trail closes behind the hand over ~1.5 s */
+    dissipation: 0.958,      /* share kept per 60 fps frame: the trail closes behind the hand over ~1.5 s */
     mouseEase: 0.4,
     ghostStrength: 1.6,
-    flat: 0.54504,          /* light of the flat wall */
+    scrollSpeed: 0.3,        /* the wall moves at this share of the page scroll (reference: .25) */
+    flat: 0.54504,           /* light of the flat wall */
     textureStrength: 1.0,
     gradientStrength: 0.17,
-    brightFactor: 0.72,     /* deeper relief light than the reference, on a paler wall */
-    brightOffset: 0.46,
-    relief: 1.7,            /* exaggerates the relief's own light and shadow */
-    fog: 1.0                /* layered mist over the wall at rest; the pointer parts it */
+    brightFactor: 0.6,       /* reference wall: flat × plaster, then × .6 + .4 */
+    brightOffset: 0.4,
+    relief: 1.55,            /* exaggerates the relief's own light and shadow */
+    swell: 0.085,            /* perspective push of a fully raised point, per unit of height */
+    sheen: 0.5               /* strength of the brand-coloured rim light on the moving relief (reference amplitude: .57) */
   };
+  if (Math.min(innerWidth, innerHeight) < 700) { CFG.brightFactor = 0.5; CFG.brightOffset = 0.5; }
 
   /* ---------- shaders ---------- */
   var VERT = "#version 300 es\nin vec2 p;out vec2 vUv;void main(){vUv=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
 
-  /* flowmap: rg = velocity, b = speed, a = presence */
+  /* flowmap: rg = velocity, b = speed, a = presence; uShift moves the trace with the wall */
   var FLOW = [
     "#version 300 es",
     "precision highp float;",
     "in vec2 vUv;out vec4 o;",
     "uniform sampler2D tMap,tNoise;",
     "uniform vec2 uMouse,uVel,uMouse2,uVel2;",
-    "uniform float uAspect,uFalloff,uAlpha,uDissip,uDelta,uTime,uGhost;",
+    "uniform float uAspect,uFalloff,uAlpha,uDissip,uDelta,uTime,uGhost,uShift;",
     "vec4 stamp(vec2 vel,vec2 m){vec2 c=vUv-m;c.x*=uAspect;vel*=50.;",
     "  float mag=1.-pow(1.-min(1.,length(vel)),2.);",
     "  float f=smoothstep(uFalloff,0.,length(c))*uAlpha;return vec4(vel,mag,1.)*f;}",
     "void main(){",
-    "  vec4 d=texture(tMap,vUv);",
+    "  vec2 su=vUv-vec2(0.,uShift);",
+    "  vec4 d=(su.y<0.||su.y>1.)?vec4(0.):texture(tMap,su);",
     "  float fr=1./uDissip-1.;d*=1./(1.+uDelta*fr);",
     "  vec2 nu=vUv*vec2(uAspect,1.);",
     "  float n1=smoothstep(.4,1.,texture(tNoise,nu*.35+.01*uTime).g);",
@@ -80,52 +89,75 @@
   var COMP = [
     "#version 300 es",
     "precision highp float;",
+    "precision highp sampler2DArray;",
     "in vec2 vUv;out vec4 o;",
-    "uniform sampler2D tL0,tL1,tL2,tL3,tL4,tL5,tM,tFlow,tPlaster,tNoise;",
-    "uniform float uVeil,uFog,uRelief,uTime,uScroll,uViewAspect,uFlat,uTex,uGrad,uBF,uBO;",
-    "uniform vec3 uTint,uBrand;",
+    "uniform sampler2DArray tLv,tH;",
+    "uniform sampler2D tFlow,tPlaster;",
+    "uniform vec2 uView;",                 /* viewport, CSS px */
+    "uniform float uWall,uVeil,uRelief,uSwell,uFlat,uTex,uGrad,uBF,uBO,uTime,uSheen;",
+    "uniform float uSceneW,uSceneH,uPitch,uTop;",
+    "uniform vec3 uReady,uTint;",
+    /* screen uv (y up) -> scene uv + scene index; z < 0 = plain wall */
+    "vec3 scene(vec2 s){",
+    "  vec2 P=vec2(s.x*uView.x,(1.-s.y)*uView.y);",
+    "  float y=P.y+uWall-uTop;",
+    "  float k=floor(y/uPitch);float ly=y-k*uPitch;",
+    "  float i=mod(k," + SCENES + ".);",
+    "  vec2 uv=vec2((P.x-(uView.x-uSceneW)*.5)/uSceneW,ly/uSceneH);",
+    "  float ok=step(0.,uv.x)*step(uv.x,1.)*step(uv.y,1.);",
+    "  float rd=i<.5?uReady.x:i<1.5?uReady.y:uReady.z;",
+    "  return vec3(uv.x,1.-uv.y,ok*rd>.5?i:-1.);",
+    "}",
+    "float height(vec2 s){vec3 q=scene(s);return q.z<0.?0.:texture(tH,vec3(q.xy,q.z)).r;}",
     "void main(){",
-    /* cover-fit the 16:9 scene into the viewport */
-    "  vec2 uv=vUv;float va=uViewAspect,sa=" + SCENE_ASPECT.toFixed(5) + ";",
-    "  if(va>sa){uv.y=(uv.y-.5)*sa/va+.5;}",
-    /* portrait: the scene keeps half its width on screen; around it the wall simply continues */
-    "  else if(va<1.){uv.x=(uv.x-.5)*.5+.5;uv.y=(uv.y-.56)*(.5*sa/va)+.5;}",
-    "  else{uv.x=(uv.x-.5)*va/sa+.5;}",
-    "  uv.y+=uScroll*.16;",
     "  vec4 f=texture(tFlow,vUv)*2.;",
-    "  float e=mix(f.b,f.a,.5);",
-    /* a low raking light is always on, so the reliefs read through the mist even at rest; the pointer adds the rest */
-    "  float eb=max(e,.3);",
-    "  vec2 mk=texture(tM,uv).rg;float M=mk.x,K=mk.y;",
-    /* six light levels, each relative to the flat wall */
-    "  float l0=max(texture(tL0,uv).r,.03);",
-    "  float r=1.;",
-    "  r=mix(r,texture(tL1,uv).r/l0,smoothstep(0.,.2,eb));r=mix(r,texture(tL2,uv).r/l0,smoothstep(.2,.4,eb));",
-    "  r=mix(r,texture(tL3,uv).r/l0,smoothstep(.4,.6,eb));r=mix(r,texture(tL4,uv).r/l0,smoothstep(.6,.8,eb));",
-    "  r=mix(r,texture(tL5,uv).r/l0,smoothstep(.8,1.,eb));",
-    "  r=clamp(1.+(r-1.)*uRelief,0.,2.1);",
+    "  float e=clamp(mix(f.b,f.a,.5),0.,1.);",
+    /* swell: find the wall point whose raised image lands on this pixel (fixed-point, perspective from the screen centre) */
+    "  vec2 c=vec2(.5),d=vUv-c;vec2 s=vUv;",
+    "  float a=uSwell*e;",
+    "  if(a>.0005){for(int n=0;n<5;n++){float h=height(s);s=c+d/(1.+a*h);}}",
+    "  vec3 q=scene(s);",
+    "  float r=1.;vec3 nrm=vec3(0.);float hgt=1.;",
+    "  if(q.z>=0.){",
+    "    float b=q.z*" + LEVELS + ".;",
+    "    float l0=max(texture(tLv,vec3(q.xy,b)).r,.03);",
+    "    r=mix(r,texture(tLv,vec3(q.xy,b+1.)).r/l0,smoothstep(0.,.2,e));",
+    "    r=mix(r,texture(tLv,vec3(q.xy,b+2.)).r/l0,smoothstep(.2,.4,e));",
+    "    r=mix(r,texture(tLv,vec3(q.xy,b+3.)).r/l0,smoothstep(.4,.6,e));",
+    "    r=mix(r,texture(tLv,vec3(q.xy,b+4.)).r/l0,smoothstep(.6,.8,e));",
+    "    r=mix(r,texture(tLv,vec3(q.xy,b+5.)).r/l0,smoothstep(.8,1.,e));",
+    "    r=clamp(1.+(r-1.)*uRelief,0.,2.1);",
+    /* the reference's light lives only on the relief's steepest flanks (its silhouettes) and in its deepest
+       shadows, so we need the fine slope of the carving here, not a blurred one */
+    "    vec2 tx=vec2(1.5/float(textureSize(tH,0).x),0.),ty=vec2(0.,1.5/float(textureSize(tH,0).y));",
+    "    vec2 g=vec2(textureLod(tH,vec3(q.xy+tx,q.z),.6).r-textureLod(tH,vec3(q.xy-tx,q.z),.6).r,",
+    "                textureLod(tH,vec3(q.xy+ty,q.z),.6).r-textureLod(tH,vec3(q.xy-ty,q.z),.6).r);",
+    "    nrm=vec3(g,length(g)*(1.-smoothstep(.16,.42,textureLod(tH,vec3(q.xy,q.z),.6).r)));",
+    "    hgt=texture(tLv,vec3(q.xy,b+5.)).r/l0;",
+    "  }",
     "  float lv=uFlat*r;",
-    /* plaster texture: fixed to the wall, so it scrolls with the relief */
-    "  float pl=texture(tPlaster,uv*vec2(sa,1.)*.62).r;",
-    "  float c=mix(lv,lv*pl,uTex);",
+    /* plaster texture: fixed to the wall, so it travels with the reliefs */
+    "  vec2 P=vec2(s.x*uView.x,(1.-s.y)*uView.y+uWall);",
+    "  float pl=texture(tPlaster,P/(uView.y*1.24)).r;",
+    "  float cc=mix(lv,lv*pl,uTex);",
     "  float grad=mix(1.,.5,length(vUv-vec2(0.,.8)));",
-    "  c+=grad*.7*uGrad;",
-    "  c=c*uBF+uBO;",
-    "  vec3 col=vec3(c)*uTint;",
-    /* the brand keeps its own ink: brown glaze, still modelled by the relief light */
-    "  vec3 ink=uBrand*clamp(r,.35,1.6)*1.18;",
-    "  col=mix(col,ink,K*.94*smoothstep(0.,.35,eb));",
-    /* mist: three layers of noise drifting at their own speeds, pushed by the pointer's wake */
-    "  vec2 q=vUv*vec2(va,1.)+f.rg*.015;",
-    "  float m1=texture(tNoise,q*.55+vec2(uTime*.010,uTime*.004)).g;",
-    "  float m2=texture(tNoise,q*1.35+vec2(-uTime*.016,uTime*.009)+m1*.35).g;",
-    "  float m3=texture(tNoise,q*3.4+vec2(uTime*.024,-uTime*.012)+m2*.25).g;",
-    "  float dens=smoothstep(.18,.86,m1*.55+m2*.32+m3*.13);",
-    "  vec3 mist=mix(vec3(.9,.895,.887),vec3(.976,.974,.968),smoothstep(.2,.85,m2*.6+m3*.4));",
-    /* the mist opens on the faintest trace, so the whole path stays open and closes from its tail, slowly, as the trace fades */
-  "  float clear=1.-pow(1.-smoothstep(0.,.3,e),3.);",
-    "  float fog=min(1.,uFog*(.975+.025*dens))*(1.-clear);",
-    "  col=mix(col,mist,fog);",
+    "  cc+=grad*.7*uGrad;",
+    "  cc=cc*uBF+uBO;",
+    "  vec3 col=vec3(cc)*uTint;",
+    /* sheen, after the reference's chromatic mask: a thin light on the silhouettes (its fresnel rim) plus
+       a quarter-strength glow in the deepest shadows, only where the hand's trail still moves (its fluid
+       edge). The reference cycles that light through the rainbow by the surface's facing; ours keeps to
+       the logo's family: rose maroon, copper rose, champagne. */
+    "  float rim=smoothstep(.07,.2,nrm.z)*.85;",
+    "  float shade=smoothstep(.62,.42,hgt)*.25;",
+    "  float fe=smoothstep(.08,.85,f.b);",
+    "  float w=max(rim,shade)*fe*uSheen;",
+    "  float t=.5+.5*sin(atan(nrm.y,nrm.x+1e-5)*1.+uTime*.12+f.r*1.5);",
+    "  vec3 c0=vec3(.62,.36,.35),c1=vec3(.79,.53,.46),c2=vec3(.9,.78,.64);",
+    "  vec3 sheen=t<.5?mix(c0,c1,t*2.):mix(c1,c2,t*2.-1.);",
+    /* the light keeps the carving's own light and shade under it, so it reads as light, never as paint */
+    "  sheen*=.62+.55*cc;",
+    "  col=mix(col,sheen,clamp(w,0.,.4));",
     "  col=mix(col,vec3(.957,.953,.945),uVeil);",
     "  o=vec4(col,1.);}"
   ].join("\n");
@@ -155,11 +187,11 @@
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   /* ---------- textures ---------- */
-  function params(repeat, mip) {
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  function params(target, repeat, mip) {
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     var w = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, w); gl.texParameteri(target, gl.TEXTURE_WRAP_T, w);
   }
 
   /* tileable value noise for the frayed stamp edges (g channel), drawn once: no extra download */
@@ -181,7 +213,7 @@
     }
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, out);
-    gl.generateMipmap(gl.TEXTURE_2D); params(true, true);
+    gl.generateMipmap(gl.TEXTURE_2D); params(gl.TEXTURE_2D, true, true);
     return t;
   }
   var tNoise = noiseTex(256);
@@ -189,7 +221,7 @@
   gl.getExtension("EXT_color_buffer_float");
   function rt(n) {
     var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, n, n, 0, gl.RGBA, gl.HALF_FLOAT, null); params(false, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, n, n, 0, gl.RGBA, gl.HALF_FLOAT, null); params(gl.TEXTURE_2D, false, false);
     var fb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
@@ -198,34 +230,66 @@
   var FLOW_N = 256, fA = rt(FLOW_N), fB = rt(FLOW_N);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
-  /* the page's loading screen lifts first; the wall's own white veil then thins */
-  document.addEventListener("site:enter", function () { introStart = performance.now(); });
-  var T = {}, NAMES = ["l0", "l1", "l2", "l3", "l4", "l5", "m", "plaster"], loaded = 0, introStart = 0;
-  function load(key, file) {
-    var img = new Image(); img.decoding = "async";
-    img.onload = function () {
-      var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      if (key === "m") gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.generateMipmap(gl.TEXTURE_2D); params(key === "plaster", true);
-      T[key] = t; loaded++;
-      document.dispatchEvent(new CustomEvent("hero:progress", { detail: loaded / NAMES.length }));
-      if (loaded === NAMES.length) { document.documentElement.classList.add("hero-ready"); if (!document.querySelector("[data-loader]")) introStart = performance.now(); }
-    };
-    img.src = SRC + file;
-  }
   /* full-size textures only when the screen can show them */
   var wide = Math.max(innerWidth, innerHeight) * Math.min(window.devicePixelRatio || 1, 2) > 1700;
-  var Q = wide ? "" : "-m";
-  NAMES.forEach(function (k) { load(k, k === "m" ? "m.png" : k === "plaster" ? "plaster.jpg" : k + Q + ".jpg"); });
+  var Q = wide ? "" : "-m", TW = wide ? 2048 : 1024, TH = TW * 9 / 16;
+  function mips(w) { return Math.floor(Math.log2(w)) + 1; }
+  function arrayTex(layers) {
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mips(TW), gl.R8, TW, TH, layers);
+    params(gl.TEXTURE_2D_ARRAY, false, true);
+    return t;
+  }
+  var tLv = arrayTex(SCENES * LEVELS), tH = arrayTex(SCENES), tPlaster = null;
+  var ready = [0, 0, 0], left = [LEVELS + 1, LEVELS + 1, LEVELS + 1], firstTotal = LEVELS + 2, firstDone = 0, introStart = 0;
+
+  /* the page's loading screen lifts first; the wall's own white veil then thins */
+  document.addEventListener("site:enter", function () { introStart = performance.now(); });
+  function progress() {
+    firstDone++;
+    document.dispatchEvent(new CustomEvent("hero:progress", { detail: firstDone / firstTotal }));
+    if (firstDone === firstTotal) {
+      document.documentElement.classList.add("hero-ready");
+      if (!document.querySelector("[data-loader]")) introStart = performance.now();
+      loadScene(1); loadScene(2);   /* the scenes further down come after the first one is on screen */
+    }
+  }
+  function image(file, done) {
+    var img = new Image(); img.decoding = "async";
+    img.onload = function () { done(img); };
+    img.onerror = function () { console.warn("wall: missing " + file); };
+    img.src = SRC + file;
+  }
+  function layer(tex, z, img) {
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, z, TW, TH, 1, gl.RED, gl.UNSIGNED_BYTE, img);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
+  function loadScene(s) {
+    function one() {
+      if (--left[s]) return;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tLv); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, tH); gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      ready[s] = 1;
+    }
+    for (var i = 0; i < LEVELS; i++) (function (i) {
+      image("w" + s + "-l" + i + Q + ".jpg", function (img) { layer(tLv, s * LEVELS + i, img); one(); if (!s) progress(); });
+    })(i);
+    image("w" + s + "-h" + Q + ".jpg", function (img) { layer(tH, s, img); one(); if (!s) progress(); });
+  }
+  image("plaster.jpg", function (img) {
+    var t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D); params(gl.TEXTURE_2D, true, true);
+    tPlaster = t; progress();
+  });
+  loadScene(0);
 
   /* ---------- pointer ---------- */
   var target = { x: -1, y: -1 }, mouse = { x: -1, y: -1 }, last = { x: -1, y: -1 }, vel = { x: 0, y: 0 };
   function setPointer(cx, cy) {
-    var r = canvas.getBoundingClientRect();
-    var x = (cx - r.left) / r.width, y = 1 - (cy - r.top) / r.height;
+    var x = cx / innerWidth, y = 1 - cy / innerHeight;
     if (target.x < 0) { mouse.x = last.x = x; mouse.y = last.y = y; }
     target.x = x; target.y = y;
   }
@@ -280,25 +344,32 @@
     }
   }
 
-  /* ---------- loop ---------- */
-  var W = 0, H = 0, scroll = 0;
+  /* ---------- layout ---------- */
+  /* landscape: a scene spans the screen width; portrait: twice the width (half of it on screen),
+     so the figures stay large on a phone; around them the wall simply continues */
+  var W = 0, H = 0, vw = 0, vh = 0, L = {};
   function resize() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = Math.round(canvas.clientWidth * dpr); H = Math.round(canvas.clientHeight * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    vw = innerWidth; vh = innerHeight;
+    W = Math.round(vw * dpr); H = Math.round(vh * dpr);
     canvas.width = W; canvas.height = H;
+    var sw = vw / vh < 1 ? vw * 2 : vw, shh = sw * 9 / 16;
+    L.sw = sw; L.sh = shh;
+    L.pitch = Math.max(shh, vh) * 1.08;     /* one scene per screen and a little more */
+    /* the first scene sits in the middle of the first screen; on a portrait screen a little higher,
+       so the mark and slogan get the calm wall under it (site.css places them there) */
+    L.top = (vh - shh) * (vw / vh < 1 ? .38 : .5);
   }
   addEventListener("resize", resize); resize();
-  addEventListener("scroll", function () { scroll = Math.min(1.2, scrollY / innerHeight); }, { passive: true });
 
-  /* warm plaster to match the page (#CBC7C2), and the logo's measured ink */
-  var TINT = [1.0, 0.982, 0.958], BRAND = [0.337, 0.196, 0.184];
-  var prevT = performance.now(), time = 0, visible = true;
-  new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(canvas);
+  /* warm plaster (the reference wall is a neutral #BDBDBD; ours leans a touch towards the brand) */
+  var TINT = [1.0, 0.99, 0.976];
+  var prevT = performance.now(), time = 0, wall = scrollY * CFG.scrollSpeed, wallPrev = wall;
 
   function frame(now) {
     requestAnimationFrame(frame);
     var dt = Math.min(64, now - prevT); prevT = now;
-    if (!visible || loaded < NAMES.length) return;
+    if (!ready[0] || !tPlaster) return;
     time += dt / 1000;
     var delta = Math.min(32, dt) / 16;
 
@@ -316,6 +387,9 @@
     var intro = introStart ? Math.max(0, Math.min(1, (now - introStart - 700) / 1800)) : 0;
     intro = reduced ? 1 : intro * intro * (3 - 2 * intro);
 
+    wall = scrollY * CFG.scrollSpeed;
+    var shift = (wall - wallPrev) / vh; wallPrev = wall;
+
     /* flowmap pass */
     gl.bindFramebuffer(gl.FRAMEBUFFER, fB.fb); gl.viewport(0, 0, FLOW_N, FLOW_N);
     gl.useProgram(pFlow.p); var u = pFlow.u;
@@ -326,19 +400,24 @@
     gl.uniform1f(u.uGhost, reduced ? 0 : CFG.ghostStrength * intro);
     gl.uniform1f(u.uAspect, W / H); gl.uniform1f(u.uFalloff, CFG.falloff); gl.uniform1f(u.uAlpha, reduced ? 0 : CFG.alpha);
     gl.uniform1f(u.uDissip, CFG.dissipation); gl.uniform1f(u.uDelta, delta); gl.uniform1f(u.uTime, time);
+    gl.uniform1f(u.uShift, shift);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     var tmp = fA; fA = fB; fB = tmp;
 
     /* composite */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     gl.useProgram(pComp.p); u = pComp.u;
-    var units = [["tL0", T.l0], ["tL1", T.l1], ["tL2", T.l2], ["tL3", T.l3], ["tL4", T.l4], ["tL5", T.l5], ["tM", T.m], ["tFlow", fA.t], ["tPlaster", T.plaster], ["tNoise", tNoise]];
-    for (var i = 0; i < units.length; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, units[i][1]); gl.uniform1i(u[units[i][0]], i); }
-    gl.uniform1f(u.uVeil, 1 - intro); gl.uniform1f(u.uFog, reduced ? 0.3 : CFG.fog); gl.uniform1f(u.uRelief, CFG.relief); gl.uniform1f(u.uTime, time);
-    gl.uniform1f(u.uScroll, scroll); gl.uniform1f(u.uViewAspect, W / H);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tLv); gl.uniform1i(u.tLv, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tH); gl.uniform1i(u.tH, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, fA.t); gl.uniform1i(u.tFlow, 2);
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tPlaster); gl.uniform1i(u.tPlaster, 3);
+    gl.uniform2f(u.uView, vw, vh); gl.uniform1f(u.uWall, wall);
+    gl.uniform1f(u.uSceneW, L.sw); gl.uniform1f(u.uSceneH, L.sh); gl.uniform1f(u.uPitch, L.pitch); gl.uniform1f(u.uTop, L.top);
+    gl.uniform3f(u.uReady, ready[0], ready[1], ready[2]);
+    gl.uniform1f(u.uVeil, 1 - intro); gl.uniform1f(u.uRelief, CFG.relief); gl.uniform1f(u.uSwell, CFG.swell);
     gl.uniform1f(u.uFlat, CFG.flat); gl.uniform1f(u.uTex, CFG.textureStrength); gl.uniform1f(u.uGrad, CFG.gradientStrength);
     gl.uniform1f(u.uBF, CFG.brightFactor); gl.uniform1f(u.uBO, CFG.brightOffset);
-    gl.uniform3fv(u.uTint, TINT); gl.uniform3fv(u.uBrand, BRAND);
+    gl.uniform3fv(u.uTint, TINT); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uSheen, reduced ? 0 : CFG.sheen);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   requestAnimationFrame(frame);

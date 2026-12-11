@@ -95,7 +95,7 @@
     var el = document.getElementById(decodeURIComponent(a.hash.slice(1)));
     if (!el) return;
     e.preventDefault();
-    var y = el.getBoundingClientRect().top + scrollY - (el.id === "intro" ? 0 : parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
+    var y = el.getBoundingClientRect().top + scrollY - (el.id === "taste" ? 0 : parseFloat(getComputedStyle(root).scrollPaddingTop) || 0);
     if (reduced) scrollTo(0, y); else travelTo(y);
     history.replaceState(null, "", a.hash);
   });

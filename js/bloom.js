@@ -32,8 +32,8 @@
     { k: "geranium",  x: .33, y: .45, s: .5,  r: -25, p: [.4, .3],   d: .82 },
     { k: "yarrow",    x: .8,  y: .6,  s: .44, r: -18, p: [0, .5],    d: .56 },
     { k: "cacaopod",  x: .97, y: .74, s: .42, r: -55, p: [0, -.5],   d: .6 },
-    { k: "dahlia",    x: .08, y: .67, s: .33, r: 0,   p: [0, .5],    d: .95 },
-    { k: "dahliab",   x: .71, y: .97, s: .34, r: 12,  p: [0, .5],    d: .88 },
+    { k: "dahlia",    x: .1,  y: .66, s: .3,  r: 0,   p: [0, .5],    d: .95 },
+    { k: "dahliab",   x: .71, y: .92, s: .32, r: 12,  p: [0, .5],    d: .88 },
     /* Antep pistachio: the red flower panicles of spring, and the rosy fruit clusters of late summer */
     { k: "pistachiofruit", x: .37, y: .1, s: .44, r: 0, p: [0, -.5],  d: .7 },
     { k: "pistachio", x: .9,  y: .9,  s: .5,  r: -8,  p: [-.3, .5],  d: .94, f: 1 }

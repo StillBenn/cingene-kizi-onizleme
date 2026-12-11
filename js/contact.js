@@ -35,6 +35,7 @@
     { k: "cicek/kelebek",           x: -.52,  y: -.42, s: .36,  r: -18, d: 1, z: 1, fly: 1 }
   ];
   var CREAM = [242, 226, 196];
+  var IVORY = [226, 212, 190], IVORY_HI = [236, 224, 204], INK = [92, 50, 46];   /* the logo: maroon ink (#562F2F, lifted a touch for the night) on ivory */
 
   /* ---------- offscreen garden ---------- */
   var sc = document.createElement("canvas"), sx = sc.getContext("2d");
@@ -49,21 +50,37 @@
     im.src = base + p.k + ".webp";
     imgs[p.k] = im;
   });
-  /* the emblem: the brand mark, tinted cream once into its own canvas */
+  /* the emblem in the brand's own colours, as printed: the medallion's ivory ground (img/logo/plate.png,
+     the logo's outline) with the mark in its maroon ink on top, drawn once into its own canvas */
   var logo = document.createElement("canvas"), logoOk = false;
   (function () {
-    var im = new Image(); waiting++;
-    im.onload = function () {
+    var im = new Image(), pl = new Image(), n = 2; waiting++;
+    function both() {
+      if (--n) return;
       var h = 900, w = Math.round(h * (im.naturalWidth || 860) / (im.naturalHeight || 1000));
       logo.width = w; logo.height = h;
       var c = logo.getContext("2d");
-      c.drawImage(im, 0, 0, w, h);
-      c.globalCompositeOperation = "source-in";
-      c.fillStyle = "rgb(" + CREAM.join(",") + ")"; c.fillRect(0, 0, w, h);
+      /* ground: ivory, a touch warmer at the top where the sun rays are */
+      var t = document.createElement("canvas"); t.width = w; t.height = h;
+      var tc = t.getContext("2d");
+      tc.drawImage(pl, 0, 0, w, h);
+      tc.globalCompositeOperation = "source-in";
+      var g = tc.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgb(" + IVORY_HI.join(",") + ")"); g.addColorStop(1, "rgb(" + IVORY.join(",") + ")");
+      tc.fillStyle = g; tc.fillRect(0, 0, w, h);
+      c.drawImage(t, 0, 0);
+      var ink = document.createElement("canvas"); ink.width = w; ink.height = h;
+      var ic = ink.getContext("2d");
+      ic.drawImage(im, 0, 0, w, h);
+      ic.globalCompositeOperation = "source-in";
+      ic.fillStyle = "rgb(" + INK.join(",") + ")"; ic.fillRect(0, 0, w, h);
+      c.drawImage(ink, 0, 0);
       logoOk = true; done();
-    };
-    im.onerror = done;
+    }
+    im.onload = pl.onload = both;
+    im.onerror = pl.onerror = function () { n = 99; done(); };
     im.src = base + "logo/gypsy-girl.svg";
+    pl.src = base + "logo/plate.png";
   })();
   var born = 0;
   function done() { if (--waiting <= 0) { sec.classList.add("is-ready"); size(); kick(); } }
