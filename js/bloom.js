@@ -118,24 +118,48 @@
 
   /* ---- textures: requested when the ending comes within a screen of view ---- */
   var tex = {}, asked = false;
+  /* No stutter while scrolling: every picture is decoded off the main thread (createImageBitmap) and
+     handed to the GPU one per idle moment, never several inside one scroll frame. Loading starts once the
+     page has settled, long before the ending is reached. */
+  var queue = [], pumping = false;
+  var idle = window.requestIdleCallback || function (f) { return setTimeout(function () { f({ timeRemaining: function () { return 8; } }); }, 60); };
+  function upload(k, src) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (src.close) src.close();
+    tex[k] = t; kick();
+  }
+  function pump() {
+    if (pumping || !queue.length) return;
+    pumping = true;
+    idle(function () { pumping = false; var q = queue.shift(); if (q) upload(q[0], q[1]); pump(); }, { timeout: 400 });
+  }
+  function fetchOne(k) {
+    var src = base + k + ".webp";
+    var ready = function (bmp) { queue.push([k, bmp]); pump(); };
+    if (window.createImageBitmap && window.fetch) {
+      fetch(src).then(function (r) { return r.blob(); })
+        .then(function (b) { return createImageBitmap(b, { premultiplyAlpha: "premultiply" }); })
+        .then(ready, function () { legacy(); });
+    } else legacy();
+    function legacy() {
+      var im = new Image(); im.decoding = "async";
+      im.onload = function () { (im.decode ? im.decode() : Promise.resolve()).then(function () { ready(im); }, function () { ready(im); }); };
+      im.src = src;
+    }
+  }
   function load() {
     if (asked) return; asked = true;
     PLAN.forEach(function (c) {
       if (c.k in tex) return;
       tex[c.k] = null;
-      var t = gl.createTexture(), im = new Image();
-      im.decoding = "async";
-      im.onload = function () {
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        tex[c.k] = t; kick();
-      };
-      im.src = base + c.k + ".webp";
+      fetchOne(c.k);
     });
   }
 
@@ -171,6 +195,9 @@
 
   var visible = false;
   new IntersectionObserver(function (en) { if (en[0].isIntersecting) load(); }, { rootMargin: "100% 0px" }).observe(sec);
+  /* and in any case once the page is quiet, so nothing is left to prepare when the visitor scrolls down */
+  function early() { setTimeout(function () { idle(load, { timeout: 2500 }); }, 1200); }
+  if (document.readyState === "complete") early(); else addEventListener("load", early, { once: true });
   new IntersectionObserver(function (en) { visible = en[0].isIntersecting; kick(); }, { threshold: 0.02 }).observe(sec);
 
   /* ---- the opening, in order ----

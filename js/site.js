@@ -350,4 +350,26 @@
 
   var yr = document.querySelector("[data-year]");
   if (yr) yr.textContent = new Date().getFullYear();
+
+  /* ---------- no decoding while scrolling ----------
+     Lazy pictures used to be fetched and decoded the moment they slid into view, inside the scroll.
+     Once the page is quiet, every picture is fetched and decoded in the background, one at a time,
+     so by the time it scrolls into view it is already a finished bitmap. */
+  function warm() {
+    var list = [].slice.call(document.images).filter(function (im) { return im.loading === "lazy" || !im.complete; });
+    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 50); };
+    (function next() {
+      var im = list.shift(); if (!im) return;
+      idle(function () {
+        im.loading = "eager";
+        var go = function () { (im.decode ? im.decode() : Promise.resolve()).then(next, next); };
+        if (im.complete) go(); else { im.addEventListener("load", go, { once: true }); im.addEventListener("error", next, { once: true }); }
+      }, { timeout: 600 });
+    })();
+  }
+  /* on the home page the opening (loader + hero) goes first */
+  function afterLoad() { setTimeout(warm, 800); }
+  function start() { if (document.readyState === "complete") afterLoad(); else addEventListener("load", afterLoad, { once: true }); }
+  if (document.querySelector(".loader")) document.addEventListener("site:enter", function () { setTimeout(start, 1500); }, { once: true });
+  else start();
 })();

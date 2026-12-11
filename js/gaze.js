@@ -3,7 +3,7 @@
    eyes; everywhere else it is transparent, so the photograph itself stays untouched. Inside each eye
    the stones are moved, not repainted: the iris slides as one rigid disc and the band of white stones
    around it gives way softly, fading to nothing at the lids — the face never warps.
-   Mouse: the eyes look at the cursor anywhere on the page. Touch / no cursor: slow glances. */
+   Mouse: the eyes look at the cursor anywhere on the screen, edge to edge. Touch / no cursor: slow glances. */
 (function () {
   "use strict";
   var fig = document.querySelector("[data-gaze]");
@@ -126,17 +126,20 @@
     var r = img.getBoundingClientRect();
     var useCursor = P.on && (fine || now - P.t < 2500);
     var tg = useCursor ? { x: P.x, y: P.y } : glance(now, r);
-    /* reach: a target a third of the screen away already pulls the eyes all the way */
-    var reach = Math.max(260, Math.min(innerWidth, innerHeight) * 0.55);
-    var moving = !useCursor;
+    /* one gaze for the whole face, measured from the point between the eyes. Each side of the screen is
+       its own range: the cursor at the right edge is "fully right", at the left edge "fully left", so the
+       eyes keep following everywhere — the picture sits on the left, most of the page lies to its right. */
+    var fx = r.left + ox + (EYES[0].ci[0] + EYES[1].ci[0]) * .5 * sc, fy = r.top + oy + (EYES[0].ci[1] + EYES[1].ci[1]) * .5 * sc;
+    var dx = tg.x - fx, dy = tg.y - fy;
+    var gx = dx / Math.max(160, dx > 0 ? innerWidth - fx : fx), gy = dy / Math.max(160, dy > 0 ? innerHeight - fy : fy);
+    gx = Math.max(-1, Math.min(1, gx)); gy = Math.max(-1, Math.min(1, gy));
+    /* a little livelier near the face, still moving all the way to the edge */
+    gx = (gx < 0 ? -1 : 1) * Math.pow(Math.abs(gx), .7); gy = (gy < 0 ? -1 : 1) * Math.pow(Math.abs(gy), .7);
+    var gl2 = Math.hypot(gx, gy); if (gl2 > 1) { gx /= gl2; gy /= gl2; }
+    var moving = false;
     for (var i = 0; i < 2; i++) {
       var e = EYES[i];
-      var ex = r.left + ox + e.ci[0] * sc, ey = r.top + oy + e.ci[1] * sc;
-      var vx = (tg.x - ex) / reach, vy = (tg.y - ey) / reach, l = Math.hypot(vx, vy);
-      if (l > 1) { vx /= l; vy /= l; }
-      /* a soft knee instead of a hard stop at the edge of the reach */
-      var k = l > 0 ? Math.tanh(Math.min(l, 1) * 1.6) / Math.tanh(1.6) / Math.min(l, 1) : 0;
-      var tx = vx * k * e.mx, ty = vy * k * e.my;
+      var tx = gx * e.mx, ty = gy * e.my;
       /* quick but not instant, like an eye settling on a point */
       var f = 1 - Math.pow(1 - .16, dt);
       cur[i].x += (tx - cur[i].x) * f; cur[i].y += (ty - cur[i].y) * f;
@@ -146,7 +149,9 @@
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (moving) kick();
+    else if (!useCursor && visible) { clearTimeout(nextT); nextT = setTimeout(kick, Math.max(16, G.next - now)); }
   }
+  var nextT = 0;
 
   new IntersectionObserver(function (en) { visible = en[0].isIntersecting; kick(); }).observe(fig);
   addEventListener("resize", function () { if (ready) size(); });
