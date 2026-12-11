@@ -559,3 +559,13 @@ html.gc-gl .gc__emblem { display: none; }
   .gc [data-gc-in], .gc__step { transition: none; opacity: 1; filter: none; }
 }
 }
+
+/* ---------- 404: a quiet plaster page with one way home ---------- */
+.nf { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px var(--pad) 80px; }
+.nf__mark { width: 74px; color: var(--brand); opacity: .9; margin-bottom: clamp(26px, 4vh, 44px); }
+.nf__code { margin: 0 0 14px; font: 500 12px/1 var(--sans); letter-spacing: .24em; color: var(--muted); }
+.nf__title { margin: 0 0 18px; max-width: 16ch; font: 300 clamp(36px, 4.2vw, 64px)/1.04 var(--serif); letter-spacing: -.015em; color: var(--text); }
+.nf__text { margin: 0 0 clamp(28px, 4.5vh, 44px); max-width: 42ch; font: 400 15px/1.6 var(--sans); color: var(--muted); }
+.nf__home { display: inline-flex; gap: 10px; align-items: baseline; font: 500 14px/1 var(--sans); color: var(--text); padding: 14px 4px; border-bottom: 1px solid var(--line); }
+.nf__arrow { transition: transform .5s var(--ease); }
+.nf__home:hover .nf__arrow, .nf__home:focus-visible .nf__arrow { transform: translateX(4px); }
