@@ -558,7 +558,6 @@ html.gc-gl .gc__emblem { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .gc [data-gc-in], .gc__step { transition: none; opacity: 1; filter: none; }
 }
-}
 
 /* ---------- 404: a quiet plaster page with one way home ---------- */
 .nf { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 120px var(--pad) 80px; }
