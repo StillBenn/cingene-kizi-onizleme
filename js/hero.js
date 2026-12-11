@@ -55,8 +55,15 @@
     brightOffset: 0.4,
     relief: 1.55,            /* exaggerates the relief's own light and shadow */
     swell: 0.085,            /* perspective push of a fully raised point, per unit of height */
-    sheen: 0.5               /* strength of the brand-coloured rim light on the moving relief (reference amplitude: .57) */
+    sheen: 0.5,              /* strength of the brand-coloured rim light on the moving relief (reference amplitude: .57) */
+    calm: 0.85,              /* how much the relief settles under the page's text (1 = flat wall there) */
+    calmPad: 18,             /* px of calm wall kept around each text block ... */
+    calmFeather: 90          /* ... and over how many px the carving comes back */
   };
+  /* the page's text blocks: the wall stays calm under them, so a swelling relief never fights a line of text */
+  var CALM_SEL = ".taste__head, .taste__body > *, .teaser__head > *, .tz__name, .tz__series, .teaser .btn, " +
+    ".proof__head > *, .seal, .export__head, .figures";
+  var MAX_CALM = 24;
   if (Math.min(innerWidth, innerHeight) < 700) { CFG.brightFactor = 0.5; CFG.brightOffset = 0.5; }
 
   /* ---------- shaders ---------- */
@@ -97,6 +104,11 @@
     "uniform float uWall,uVeil,uRelief,uSwell,uFlat,uTex,uGrad,uBF,uBO,uTime,uSheen;",
     "uniform float uSceneW,uSceneH,uPitch,uTop;",
     "uniform vec3 uReady,uTint;",
+    "uniform vec4 uRects[" + MAX_CALM + "];uniform int uNR;uniform float uCalm,uCalmF;",
+    /* 1 inside a text block (with its margin), easing to 0 over the feather: rounded, so no box shows */
+    "float calmAt(vec2 P){float c=0.;for(int i=0;i<" + MAX_CALM + ";i++){if(i>=uNR)break;vec4 r=uRects[i];",
+    "  vec2 h=(r.zw-r.xy)*.5;vec2 q=abs(P-(r.xy+r.zw)*.5)-h;float d=length(max(q,0.))+min(max(q.x,q.y),0.);",
+    "  c=max(c,1.-smoothstep(0.,uCalmF,d));}return c*c*(3.-2.*c);}",
     /* screen uv (y up) -> scene uv + scene index; z < 0 = plain wall */
     "vec3 scene(vec2 s){",
     "  vec2 P=vec2(s.x*uView.x,(1.-s.y)*uView.y);",
@@ -111,7 +123,8 @@
     "float height(vec2 s){vec3 q=scene(s);return q.z<0.?0.:texture(tH,vec3(q.xy,q.z)).r;}",
     "void main(){",
     "  vec4 f=texture(tFlow,vUv)*2.;",
-    "  float e=clamp(mix(f.b,f.a,.5),0.,1.);",
+    "  float cv=uNR>0?calmAt(vec2(vUv.x*uView.x,(1.-vUv.y)*uView.y))*uCalm:0.;",
+    "  float e=clamp(mix(f.b,f.a,.5),0.,1.)*(1.-cv);",
     /* swell: find the wall point whose raised image lands on this pixel (fixed-point, perspective from the screen centre) */
     "  vec2 c=vec2(.5),d=vUv-c;vec2 s=vUv;",
     "  float a=uSwell*e;",
@@ -151,7 +164,7 @@
     "  float rim=smoothstep(.07,.2,nrm.z)*.85;",
     "  float shade=smoothstep(.62,.42,hgt)*.25;",
     "  float fe=smoothstep(.08,.85,f.b);",
-    "  float w=max(rim,shade)*fe*uSheen;",
+    "  float w=max(rim,shade)*fe*uSheen*(1.-cv);",
     "  float t=.5+.5*sin(atan(nrm.y,nrm.x+1e-5)*1.+uTime*.12+f.r*1.5);",
     "  vec3 c0=vec3(.62,.36,.35),c1=vec3(.79,.53,.46),c2=vec3(.9,.78,.64);",
     "  vec3 sheen=t<.5?mix(c0,c1,t*2.):mix(c1,c2,t*2.-1.);",
@@ -362,6 +375,19 @@
   }
   addEventListener("resize", resize); resize();
 
+  /* text blocks on screen this frame, in CSS px (y down), padded */
+  var calmEls = [].slice.call(document.querySelectorAll(CALM_SEL)), calmBuf = new Float32Array(MAX_CALM * 4);
+  function calmRects() {
+    var n = 0, pad = CFG.calmPad, m = CFG.calmFeather;
+    for (var i = 0; i < calmEls.length && n < MAX_CALM; i++) {
+      var r = calmEls[i].getBoundingClientRect();
+      if (!r.width || r.bottom < -m || r.top > vh + m) continue;
+      calmBuf[n * 4] = r.left - pad; calmBuf[n * 4 + 1] = r.top - pad;
+      calmBuf[n * 4 + 2] = r.right + pad; calmBuf[n * 4 + 3] = r.bottom + pad; n++;
+    }
+    return n;
+  }
+
   /* warm plaster (the reference wall is a neutral #BDBDBD; ours leans a touch towards the brand) */
   var TINT = [1.0, 0.99, 0.976];
   var prevT = performance.now(), time = 0, wall = scrollY * CFG.scrollSpeed, wallPrev = wall;
@@ -418,6 +444,8 @@
     gl.uniform1f(u.uFlat, CFG.flat); gl.uniform1f(u.uTex, CFG.textureStrength); gl.uniform1f(u.uGrad, CFG.gradientStrength);
     gl.uniform1f(u.uBF, CFG.brightFactor); gl.uniform1f(u.uBO, CFG.brightOffset);
     gl.uniform3fv(u.uTint, TINT); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uSheen, reduced ? 0 : CFG.sheen);
+    var nr = calmRects(); gl.uniform1i(u.uNR, nr);
+    if (nr) { gl.uniform4fv(u["uRects[0]"], calmBuf); gl.uniform1f(u.uCalm, CFG.calm); gl.uniform1f(u.uCalmF, CFG.calmFeather); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   requestAnimationFrame(frame);
