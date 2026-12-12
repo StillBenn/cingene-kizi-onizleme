@@ -82,12 +82,6 @@
     }, { passive: false });
     addEventListener("scroll", function () { if (!glide.on) glide.y = glide.to = scrollY; }, { passive: true });
   }
-  /* "back to top" from the ending */
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest("[data-top]")) return;
-    e.preventDefault();
-    if (reduced) scrollTo(0, 0); else travelTo(0);
-  });
   /* same-page anchors glide too */
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href*='#']");
@@ -211,7 +205,7 @@
   });
 
   /* ---------- lux: the hover light that passes across link text (see .lux in site.css) ---------- */
-  document.querySelectorAll(".hd__nav > a, .hd__langs a, .menu nav a, .bloom__top, .bloom__social a, .bloom__credit a, .pd__crumb a, [data-roll]").forEach(function (el) {
+  document.querySelectorAll(".hd__nav > a, .hd__langs a, .menu nav a, .bloom__social a, .bloom__credit a, .pd__crumb a, [data-roll]").forEach(function (el) {
     if (el.textContent.trim()) el.classList.add("lux");
   });
 

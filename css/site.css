@@ -423,16 +423,12 @@ html.is-loaded .hero__row > :nth-child(2) { transition-delay: 1.3s; }
    the address surfaces first like ink settling, the small links after it, then the garden rises from below */
 .bloom > :not(canvas) { opacity: 0; filter: blur(3px); transform: translateY(8px);
   transition: opacity .5s var(--ease), filter .5s var(--ease), transform .5s var(--ease); }
-.bloom__top { transform: translate(-50%, 8px); }
 .bloom.is-lit > :not(canvas) { opacity: 1; filter: blur(0); transform: none;
   transition: opacity 1s var(--ease), filter 1s var(--ease), transform 1.4s var(--ease-glide); transition-delay: .45s; }
 .bloom > .bloom__mid, .bloom.is-lit > .bloom__mid { opacity: 1; filter: none; transform: none; transition: none; }
-.bloom.is-lit > .bloom__top { transform: translateX(-50%); }
-@media (prefers-reduced-motion: reduce) { .bloom > :not(canvas) { filter: none; transform: none; } .bloom__top { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .bloom > :not(canvas) { filter: none; transform: none; } }
 .bloom a { color: inherit; text-decoration: none; }
-.bloom__top { position: absolute; z-index: 1; }
-.bloom__top, .bloom__copy, .bloom__social a, .bloom__credit { font: 400 15px/1 var(--sans); letter-spacing: .01em; color: var(--d-text); }
-.bloom__top { top: clamp(26px, 5.5vh, 56px); left: 50%; transform: translateX(-50%); }
+.bloom__copy, .bloom__social a, .bloom__credit { font: 400 15px/1 var(--sans); letter-spacing: .01em; color: var(--d-text); }
 .bloom__mid { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; }
 .bloom__mail { pointer-events: auto; font: 300 clamp(26px, 3.3vw, 56px)/1 var(--serif); letter-spacing: -.01em; color: var(--d-text); }
 .bloom__addr { position: absolute; left: 50%; bottom: clamp(70px, 11vh, 120px); transform: translateX(-50%); font: 400 14px/1.45 var(--sans); font-style: normal; text-align: center; color: var(--d-muted); text-shadow: 0 0 14px rgba(20, 17, 15, .9); white-space: nowrap; }
@@ -448,9 +444,11 @@ html.is-loaded .hero__row > :nth-child(2) { transition-delay: 1.3s; }
 .bloom__mail:focus-visible { outline: 0; text-decoration: underline 2px; text-underline-offset: 8px; }
 html.is-end .hd { transform: translateY(-110%); }
 @media (max-width: 700px) {
-  .bloom__base { bottom: clamp(54px, 8vh, 74px); gap: 26px; }
+  /* on a phone the year line and the links stack, so neither wraps nor runs off the edge */
+  .bloom__base { bottom: clamp(54px, 8vh, 74px); flex-direction: column; align-items: flex-start; gap: 16px; }
+  .bloom__copy { font-size: 13.5px; }
   .bloom__credit { left: var(--pad); right: auto; bottom: 22px; font-size: 13.5px; }
-  .bloom__addr { bottom: clamp(110px, 17vh, 150px); }
+  .bloom__addr { bottom: clamp(150px, 21vh, 190px); }
 }
 .mark--slogan { aspect-ratio: 961 / 672; -webkit-mask-image: url(../img/logo/gypsy-girl-slogan.svg); mask-image: url(../img/logo/gypsy-girl-slogan.svg); }
 

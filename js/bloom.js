@@ -218,13 +218,14 @@
   checkLit();
   function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   
-  var raf = 0, last = 0, wake = { x: 0, y: 0 }, push = { x: 0, y: 0 };
+  var raf = 0, last = 0, wake = { x: 0, y: 0 }, push = { x: 0, y: 0 }, TEMPO = 0.62;
   function kick() { if (!raf && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   function frame(now) {
     raf = 0;
     var dt = Math.min(3, (now - last) / 16.67); last = now;
-    var t = now / 1000, u = unit(), n, k;
+    /* TEMPO slows the garden's own clock (breeze, petal tremble, drifting light) as one: .62 = calmer, more premium */
+    var t = now / 1000 * TEMPO, u = unit(), n, k;
 
     /* light: the hand, or (touch, or no hand yet) a slow drift through the garden */
     var lx, ly;
@@ -288,8 +289,8 @@
         var torque = rl > 1 ? (rx * pvy - ry * pvx) / (rl * S) * near * .5 : 0;
         var wind = Math.sin(t * .21 + s.ph) * .011 + Math.sin(t * .47 + s.ph * 2) * .0025;   /* a slow night breeze */
         /* a heavier stem: softer spring, smaller push, more damping, a gentler limit */
-        s.v += (-(s.a - wind) * .0075 + torque * .016) * dt;
-        s.v *= Math.pow(.955, dt);
+        s.v += (-(s.a - wind) * .0048 + torque * .012) * dt;
+        s.v *= Math.pow(.95, dt);
         s.a = Math.max(-.16, Math.min(.16, s.a + s.v * dt));
       }
       /* a picture that arrives late never pops: it fades in over its own first moments */
