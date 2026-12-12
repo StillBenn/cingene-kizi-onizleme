@@ -48,10 +48,12 @@
     "void main(){",
     "  vec2 l=(aP-.5)*uS, pv=uPiv*uS, d=l-pv;",
     "  float t=length(d)/uS;",
-    /* the bend grows with the distance from the stem; tips flutter on their own */
-    "  float a=uAng*t+sin(uT*1.1+uPh+t*5.)*.018*t;",
+    /* the bend grows with the distance from the stem. In still night air a stem only breathes: one slow,
+       whole-cluster sway (a period of ~12 s) and the faintest lag towards the tip; no ripple runs through
+       the picture, so a photograph never wobbles like water */
+    "  float a=uAng*t+sin(uT*.52+uPh+t*1.2)*.006*t;",
     "  l=pv+rot(d,a);",
-    "  l+=vec2(sin(uT*2.3+aP.y*9.+uPh),cos(uT*1.9+aP.x*8.+uPh))*uS*.0035*t;",
+    "  l+=vec2(sin(uT*.41+aP.y*1.6+uPh),cos(uT*.33+aP.x*1.4+uPh))*uS*.0009*t;",
     "  vec2 p=uC+rot(l,uRot);",
     /* petals near the hand are dragged along with it */
     "  vec2 dm=p-uM; float w=exp(-dot(dm,dm)/(uMR*uMR));",
@@ -284,7 +286,7 @@
         var rx = P.x - piv.x, ry = P.y - piv.y, rl = Math.hypot(rx, ry);
         var near = P.on ? Math.exp(-Math.pow(Math.hypot(P.x - cx, P.y - cy) / (S * .55), 2)) : 0;
         var torque = rl > 1 ? (rx * pvy - ry * pvx) / (rl * S) * near * .5 : 0;
-        var wind = Math.sin(t * .35 + s.ph) * .018 + Math.sin(t * .9 + s.ph * 2) * .006;
+        var wind = Math.sin(t * .21 + s.ph) * .011 + Math.sin(t * .47 + s.ph * 2) * .0025;   /* a slow night breeze */
         /* a heavier stem: softer spring, smaller push, more damping, a gentler limit */
         s.v += (-(s.a - wind) * .0075 + torque * .016) * dt;
         s.v *= Math.pow(.955, dt);
