@@ -211,7 +211,7 @@
   });
 
   /* ---------- lux: the hover light that passes across link text (see .lux in site.css) ---------- */
-  document.querySelectorAll(".hd__nav > a, .hd__langs a, .menu nav a, .bloom__top, .bloom__social a, .pd__crumb a, [data-roll]").forEach(function (el) {
+  document.querySelectorAll(".hd__nav > a, .hd__langs a, .menu nav a, .bloom__top, .bloom__social a, .bloom__credit a, .pd__crumb a, [data-roll]").forEach(function (el) {
     if (el.textContent.trim()) el.classList.add("lux");
   });
 

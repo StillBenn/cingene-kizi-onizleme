@@ -61,7 +61,7 @@
     calmFeather: 90          /* ... and over how many px the carving comes back */
   };
   /* the page's text blocks: the wall stays calm under them, so a swelling relief never fights a line of text */
-  var CALM_SEL = ".taste__head, .taste__body > *, .teaser__head > *, .tz__name, .tz__series, .teaser .btn, " +
+  var CALM_SEL = ".hero__mark, .hero__slogan, .taste__head,.taste__body > *, .teaser__head > *, .tz__name, .tz__series, .teaser .btn, " +
     ".proof__head > *, .seal, .export__head, .figures";
   var MAX_CALM = 24;
   if (Math.min(innerWidth, innerHeight) < 700) { CFG.brightFactor = 0.5; CFG.brightOffset = 0.5; }
