@@ -335,6 +335,16 @@
     if (m && +m[1] >= 1 && +m[1] <= tabs.length) showVariant(+m[1] - 1);
   }
 
+  /* ---------- product page: "back" returns to where the visitor came from on our own site
+     (the shelf keeps its scroll position); opened from outside, it is a plain link to the shelf ---------- */
+  var back = document.querySelector("[data-back]");
+  if (back) back.addEventListener("click", function (e) {
+    var ref = document.referrer;
+    if (ref && ref.indexOf(location.origin) === 0 && ref !== location.href.split("#")[0] && history.length > 1) {
+      e.preventDefault(); history.back();
+    }
+  });
+
   /* ---------- mobile menu ---------- */
   var btn = document.querySelector("[data-menu]"), panel = document.querySelector("[data-menu-panel]");
   function setMenu(open) {

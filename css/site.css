@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    Gypsy Girl — corporate site
    Plaster grey world (light) that sinks into the dark at the end of the page.
    Palette audited (palet_denetle.py): no pure black/white, text never white.
@@ -27,7 +27,9 @@
   --t-turkish-sweets: #D2B9A4;
   --t-waffle-cones: #D6BFA6;
   --t-turkish-delight: #D9C29A;
+  --t-chocolates: #C9A88E;
   --t-anatolian-coffee: #C2A58C;
+  --t-pistachio-cream: #B9C48E;
   --t-salted-pistachio: #B8C08A;
   --t-pistachio-paste: #A9BFA3;
 
@@ -307,9 +309,9 @@ html.is-loaded .hero__row > :nth-child(2) { transition-delay: 1.3s; }
 }
 .pd__stage { position: relative; height: min(76vh, 760px); perspective: 1200px; --px: 0; --py: 0; }
 .pd__glow { position: absolute; inset: 6% 4% 2%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tone) 58%, transparent), transparent); transition: background 1s var(--ease); }
-.pd__packs { position: absolute; inset: 0 0 6%; transform-style: preserve-3d; transform: translateX(calc(var(--px) * 3%)) rotateY(calc(var(--px) * 24deg)) rotateX(calc(var(--py) * -10deg)); }
+.pd__packs { position: absolute; inset: 0 0 6%; transform-style: preserve-3d; transform: translateX(calc(var(--px) * 2%)) rotateY(calc(var(--px) * 12deg)) rotateX(calc(var(--py) * -5deg)); }
 .pd__pack {
-  position: absolute; left: 50%; bottom: 0; height: 88%; width: auto; max-width: none; user-select: none; -webkit-user-drag: none;
+  position: absolute; left: 50%; bottom: 0; height: var(--h, 88%); width: auto; max-width: none; user-select: none; -webkit-user-drag: none;
   transform: translateX(-50%) translateY(14px) scale(.985); opacity: 0;
   filter: blur(1px) drop-shadow(0 30px 30px rgba(43, 32, 30, .26));
   transition: opacity .6s var(--ease-io), transform 1.5s var(--ease-glide), filter .6s var(--ease-io);
@@ -341,6 +343,9 @@ html.is-loaded .hero__row > :nth-child(2) { transition-delay: 1.3s; }
 .pd__info { position: relative; z-index: 1; }
 .pd__crumb { display: flex; gap: 10px; margin-bottom: 1.6rem; font: 600 11px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
 .pd__crumb a { text-decoration: none; color: var(--brand); }
+/* back to the products shelf: the arrow points the way out, it leans further left on hover */
+.btn--back { padding: 13px 22px; gap: 14px; font-size: 11px; letter-spacing: .2em; }
+.btn--back i::after { right: auto; left: 0; transform: rotate(-135deg); }
 .pd__name { margin: 0 0 .5rem; font: 300 clamp(44px, 4.8vw, 84px)/.98 var(--serif); color: var(--brand); }
 .pd__sub { font: 600 11.5px/1.4 var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.3rem; }
 .pd__text { color: var(--muted); max-width: 46ch; }
@@ -357,6 +362,10 @@ html.is-loaded .hero__row > :nth-child(2) { transition-delay: 1.3s; }
 .pd__tab:focus-visible { outline: 1px solid var(--brand); outline-offset: 4px; }
 .pd__thumb { width: 28px; height: 40px; object-fit: contain; opacity: .55; transition: opacity .5s var(--ease), transform .8s var(--ease); }
 .pd__tab.is-on .pd__thumb, .pd__tab:hover .pd__thumb { opacity: 1; transform: translateY(-2px); }
+/* long ranges (chocolates, coffee): two columns of smaller names, so the label still fits the first screen */
+.pd__variants--many { grid-template-columns: 1fr 1fr; column-gap: 28px; max-width: 600px; }
+.pd__variants--many .pd__tab { gap: 12px; padding: 8px 0; font-size: clamp(15px, 1.1vw, 17px); }
+.pd__variants--many .pd__thumb { width: 22px; height: 30px; }
 .pd__panels { display: grid; }
 .pd__panel { grid-area: 1 / 1; opacity: 0; transform: translateY(8px); visibility: hidden; filter: blur(2px);
   transition: opacity .3s var(--ease-io), transform .5s var(--ease-io), filter .3s var(--ease-io), visibility 0s linear .5s; }
