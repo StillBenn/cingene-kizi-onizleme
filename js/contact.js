@@ -45,11 +45,30 @@
     if (p.k === "logo" || imgs[p.k]) return;
     var im = new Image(); waiting++;
     im.decoding = "async";
-    im.onload = function () { im.ok = true; done(); };
+    im.onload = function () { imgs[p.k] = soften(im); done(); };
     im.onerror = function () { done(); };
     im.src = base + p.k + ".webp";
     imgs[p.k] = im;
   });
+  /* Every picture fades out well before its frame (as in the footer garden), so a leaf the photograph's
+     frame cut through dissolves into the night instead of ending on a straight line. Drawn once per picture:
+     its alpha is multiplied by a smooth ramp from each edge (16 % of the side, smoothstep profile). */
+  function soften(im) {
+    var w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var x = c.getContext("2d");
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = "destination-in";
+    function ramp(x0, y0, x1, y1) {
+      var g = x.createLinearGradient(x0, y0, x1, y1);
+      for (var i = 0; i <= 8; i++) { var t = i / 8; g.addColorStop(t * .16, "rgba(0,0,0," + (t * t * (3 - 2 * t)).toFixed(3) + ")"); }
+      g.addColorStop(1, "#000");
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    }
+    ramp(0, 0, w, 0); ramp(w, 0, 0, 0); ramp(0, 0, 0, h); ramp(0, h, 0, 0);
+    c.ok = true;
+    return c;
+  }
   /* the emblem in the brand's own colours, as printed: the medallion's ivory ground (img/logo/plate.png,
      the logo's outline) with the mark in its maroon ink on top, drawn once into its own canvas */
   var logo = document.createElement("canvas"), logoOk = false;
